@@ -1,0 +1,31 @@
+# build output
+dist/
+.vercel/
+
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+.env.local
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# design reference images & original root files (local only)
+/referen1.jpg
+/referen2.jpg
+/referen3.jpg
+/referen4.jpg
+/profilepicture.png

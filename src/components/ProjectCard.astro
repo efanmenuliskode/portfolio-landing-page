@@ -1,0 +1,125 @@
+---
+import {
+  formatRepoDate,
+  formatRepoDisplayName,
+  getLanguageColor,
+  type GitHubRepo,
+} from '../lib/github';
+import { getTranslations, type Lang } from '../i18n/translations';
+
+interface Props {
+  repo: GitHubRepo;
+  index: number;
+  lang: Lang;
+}
+
+const { repo, index, lang } = Astro.props;
+const t = getTranslations(lang);
+const numLabel = String(index + 1).padStart(2, '0');
+const langColor = getLanguageColor(repo.language);
+const detailHref = `/${lang}/projects/${encodeURIComponent(repo.name)}`;
+---
+
+<article
+  data-project-card
+  data-name={repo.name.toLowerCase()}
+  data-desc={(repo.description || '').toLowerCase()}
+  data-language={(repo.language || '').toLowerCase()}
+  data-topics={(repo.topics || []).join(' ').toLowerCase()}
+  class="group relative flex flex-col justify-between brutal-card brutal-card-hover p-5 sm:p-6 h-full"
+>
+  <div>
+    <!-- Card Top Strip: Acid Lime Number Badge + Language / Fork -->
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex items-center justify-center px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold brutal-border"
+        >
+          {numLabel}
+        </span>
+        {
+          repo.fork && (
+            <span class="inline-flex items-center px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+              {t.projects.forkBadge}
+            </span>
+          )
+        }
+      </div>
+
+      {
+        repo.language && (
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+            <span
+              class="w-2 h-2 rounded-full shrink-0"
+              style={`background-color: ${langColor};`}
+            />
+            {repo.language}
+          </span>
+        )
+      }
+    </div>
+
+    <!-- Repo Title -->
+    <h3 class="font-display font-bold text-lg sm:text-xl leading-snug tracking-tight mb-2 group-hover:text-[var(--accent-text)] transition-colors">
+      <a href={detailHref} class="focus:outline-none">
+        <span class="absolute inset-0 z-10" aria-hidden="true"></span>
+        {formatRepoDisplayName(repo.name)}
+      </a>
+    </h3>
+
+    <!-- Raw slug subtitle -->
+    <p class="font-mono text-[11px] text-[var(--text-secondary)] mb-3 truncate">
+      /{repo.name}
+    </p>
+
+    <!-- Description -->
+    <p class="text-sm leading-relaxed text-[var(--text-secondary)] line-clamp-3 mb-4">
+      {repo.description || t.projects.noDescription}
+    </p>
+
+    <!-- Topic Pills -->
+    {
+      repo.topics && repo.topics.length > 0 && (
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          {repo.topics.slice(0, 4).map((topic) => (
+            <span class="px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+              #{topic}
+            </span>
+          ))}
+        </div>
+      )
+    }
+  </div>
+
+  <!-- Card Footer: Meta + Arrow Box -->
+  <div class="pt-4 mt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 font-mono text-[11px] text-[var(--text-secondary)]">
+      <span class="inline-flex items-center gap-1" title="Stars">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+        {repo.stargazers_count}
+      </span>
+      <span class="inline-flex items-center gap-1" title="Forks">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="18" r="3" />
+          <circle cx="6" cy="6" r="3" />
+          <circle cx="18" cy="6" r="3" />
+          <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" />
+          <path d="M12 12v3" />
+        </svg>
+        {repo.forks_count}
+      </span>
+      <span class="hidden sm:inline opacity-80">
+        · {formatRepoDate(repo.pushed_at, lang)}
+      </span>
+    </div>
+
+    <span
+      class="inline-flex items-center justify-center w-8 h-8 font-mono text-sm font-bold bg-[var(--bg-page)] text-[var(--text-primary)] brutal-border group-hover:bg-[var(--accent-blue)] group-hover:text-white transition-colors"
+      aria-hidden="true"
+    >
+      ↗
+    </span>
+  </div>
+</article>

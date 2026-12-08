@@ -1,0 +1,613 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import ContactSection from '../../components/ContactSection.astro';
+import {
+  getTranslations,
+  isValidLang,
+  SITE_CONFIG,
+  type Lang,
+} from '../../i18n/translations';
+import {
+  aggregateRepoLanguages,
+  getGitHubProfile,
+  getGitHubRepos,
+} from '../../lib/github';
+
+const rawLang = Astro.params.lang;
+if (!isValidLang(rawLang)) {
+  return Astro.redirect('/id', 302);
+}
+const lang: Lang = rawLang;
+const t = getTranslations(lang);
+
+// Cache SSR response on Vercel Edge for 1 hour (revalidate smoothly in background)
+Astro.response.headers.set(
+  'Cache-Control',
+  'public, s-maxage=3600, stale-while-revalidate=86400'
+);
+
+const [profile, { repos, rateLimited }] = await Promise.all([
+  getGitHubProfile(),
+  getGitHubRepos(),
+]);
+
+const featuredRepos = repos.slice(0, 6);
+const repoLanguages = aggregateRepoLanguages(repos);
+const totalReposCount = profile.public_repos > 0 ? profile.public_repos : repos.length;
+---
+
+<Layout
+  lang={lang}
+  title={t.meta.title}
+  description={t.meta.description}
+  activeNav="home"
+>
+  <!-- ==================== HERO SECTION ==================== -->
+  <section class="py-10 sm:py-14 lg:py-16">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+      <!-- Left Column: Editorial Headline & Bio -->
+      <div class="lg:col-span-7 flex flex-col justify-between">
+        <div>
+          <!-- Top Tag Strip -->
+          <div class="flex flex-wrap items-center gap-2.5 mb-6">
+            <span
+              class="inline-flex items-center gap-2 px-3 py-1 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-widest uppercase brutal-border"
+            >
+              <span class="w-2 h-2 bg-[#CCFF00] inline-block"></span>
+              {t.hero.badge}
+            </span>
+          </div>
+
+          <p class="font-mono text-xs sm:text-sm font-bold tracking-widest uppercase text-[var(--text-secondary)] mb-3">
+            {t.hero.eyebrow}
+          </p>
+
+          <!-- Giant Display Headline -->
+          <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-[4.25rem] leading-[0.98] tracking-tight uppercase mb-6">
+            <span class="block">{t.hero.headlineLine1}</span>
+            <span class="block">{t.hero.headlineLine2}</span>
+            <span class="inline-block relative text-[var(--accent-text)] mt-1">
+              {t.hero.headlineAccent}
+              <span
+                class="block h-2.5 sm:h-3 w-full bg-[#CCFF00] -mt-2 sm:-mt-2.5 relative -z-10"
+                aria-hidden="true"
+              ></span>
+            </span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl mb-8">
+            {t.hero.subtitle}
+          </p>
+
+          <!-- Primary CTA Buttons -->
+          <div class="flex flex-wrap items-center gap-3 mb-8">
+            <a
+              href={`/${lang}/projects`}
+              class="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[var(--accent-blue)] text-white font-mono text-xs sm:text-sm font-bold tracking-wider uppercase brutal-btn"
+            >
+              <span>{t.hero.viewProjects}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="#contact"
+              class="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[var(--bg-surface)] text-[var(--text-primary)] font-mono text-xs sm:text-sm font-bold tracking-wider uppercase brutal-btn"
+            >
+              <span>{t.hero.getInTouch}</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Direct Quick Social Icon Strip (inspired by referen3) -->
+        <div class="pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <a
+              href={SITE_CONFIG.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="GitHub @efanmenuliskode"
+              aria-label="GitHub"
+              class="inline-flex items-center justify-center w-10 h-10 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[#CCFF00] hover:text-[#111111] brutal-btn"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+              </svg>
+            </a>
+            <a
+              href={SITE_CONFIG.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Instagram @zefanyazch"
+              aria-label="Instagram"
+              class="inline-flex items-center justify-center w-10 h-10 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--accent-blue)] hover:text-white brutal-btn"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a
+              href={SITE_CONFIG.mailtoUrl}
+              title={`Email ${SITE_CONFIG.email}`}
+              aria-label="Email"
+              class="inline-flex items-center justify-center w-10 h-10 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[#111111] hover:text-[#CCFF00] brutal-btn"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect width="20" height="16" x="2" y="4" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="font-mono text-[11px] tracking-widest uppercase text-[var(--text-secondary)]">
+            {t.hero.statusLabel}: <strong class="text-[var(--text-primary)]">{t.hero.statusValue}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Framed Local Profile Portrait (profilepicture.png) -->
+      <div class="lg:col-span-5 flex flex-col">
+        <div class="relative flex-1 bg-tech-dots brutal-border p-4 sm:p-5 bg-[var(--bg-surface)] brutal-shadow flex flex-col justify-between">
+          <!-- Window Header Strip -->
+          <div class="flex items-center justify-between pb-3 mb-3 brutal-border-b">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 bg-[var(--accent-blue)] brutal-border inline-block"></span>
+              <span class="w-2.5 h-2.5 bg-[#CCFF00] brutal-border inline-block"></span>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider ml-1">
+                PORTRAIT.PNG
+              </span>
+            </div>
+            <span class="font-mono text-[11px] text-[var(--text-secondary)]">
+              ITS // ID
+            </span>
+          </div>
+
+          <!-- Portrait Image Container (full-body transparent cutout framed cleanly) -->
+          <div class="relative overflow-hidden brutal-border bg-[var(--accent-blue)] aspect-[4/4.8] w-full flex items-end justify-center pt-5 px-4">
+            <!-- Subtle Swiss Geometric Accents behind transparent cutout -->
+            <div
+              class="absolute inset-0 opacity-20 pointer-events-none"
+              style="background-image: radial-gradient(#ffffff 1.2px, transparent 1.2px); background-size: 16px 16px;"
+              aria-hidden="true"
+            ></div>
+            <div
+              class="absolute -bottom-8 -left-8 w-44 h-44 rounded-full bg-[#CCFF00]/90 border-2 border-[#111111] pointer-events-none"
+              aria-hidden="true"
+            ></div>
+            <div
+              class="absolute top-12 right-5 font-display font-bold text-6xl leading-none tracking-tighter text-white/15 select-none pointer-events-none"
+              aria-hidden="true"
+            >
+              ZZ
+            </div>
+
+            <img
+              src="/images/profilepicture.png"
+              alt={SITE_CONFIG.fullName}
+              class="relative z-10 w-full h-full object-contain object-bottom drop-shadow-[6px_6px_0px_rgba(17,17,17,0.8)]"
+              loading="eager"
+              decoding="async"
+            />
+            <!-- Floating Corner Tag -->
+            <div class="absolute top-3 right-3 z-20 px-2.5 py-1 bg-[#111111] text-[#CCFF00] font-mono text-[10px] font-bold tracking-wider uppercase border border-[#CCFF00]">
+              DATA SCIENCE
+            </div>
+          </div>
+
+          <!-- Footer Strip inside Portrait Card -->
+          <div class="pt-3 mt-3 brutal-border-t flex items-center justify-between gap-2 font-mono text-[11px]">
+            <span class="text-[var(--text-secondary)] truncate">{t.hero.photoCaption}</span>
+            <span class="px-2 py-0.5 bg-[#CCFF00] text-[#111111] font-bold brutal-border shrink-0">
+              ITS
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HIGH-CONTRAST STATS BANNER ==================== -->
+  <section class="mb-14 sm:mb-16">
+    <div class="grid grid-cols-2 lg:grid-cols-4 brutal-border brutal-shadow overflow-hidden">
+      <div class="p-5 sm:p-6 bg-[var(--accent-blue)] text-white border-b-[1.5px] lg:border-b-0 border-r-[1.5px] border-[var(--border-strong)]">
+        <p class="font-display font-bold text-3xl sm:text-4xl leading-none mb-1.5">
+          {totalReposCount}
+        </p>
+        <p class="font-mono text-[11px] tracking-wider uppercase text-white/80">
+          {t.stats.publicRepos}
+        </p>
+      </div>
+
+      <div class="p-5 sm:p-6 bg-[var(--accent-blue)] text-white border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[var(--border-strong)]">
+        <p class="font-display font-bold text-3xl sm:text-4xl leading-none mb-1.5">
+          {t.stats.focusValue}
+        </p>
+        <p class="font-mono text-[11px] tracking-wider uppercase text-white/80">
+          {t.stats.focusArea}
+        </p>
+      </div>
+
+      <div class="p-5 sm:p-6 bg-[#CCFF00] text-[#111111] border-r-[1.5px] border-[var(--border-strong)]">
+        <p class="font-display font-bold text-3xl sm:text-4xl leading-none mb-1.5">
+          {SITE_CONFIG.halfMarathonKm}
+        </p>
+        <p class="font-mono text-[11px] tracking-wider uppercase text-[#111111]/75">
+          {t.stats.runningPb} · {t.stats.runningSub}
+        </p>
+      </div>
+
+      <div class="p-5 sm:p-6 bg-[#CCFF00] text-[#111111]">
+        <p class="font-display font-bold text-3xl sm:text-4xl leading-none mb-1.5">
+          {SITE_CONFIG.university}
+        </p>
+        <p class="font-mono text-[11px] tracking-wider uppercase text-[#111111]/75">
+          {t.stats.campus} · {t.stats.campusSub}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 01 / ABOUT SECTION ==================== -->
+  <section id="about" class="py-14 sm:py-18 brutal-border-t">
+    <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-3">
+      <span>{t.about.sectionNum}</span>
+      <span>{t.about.sectionTitle}</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+      <!-- Narrative Bio -->
+      <div class="lg:col-span-7">
+        <h2 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight mb-6">
+          {t.about.lead}
+        </h2>
+
+        <div class="space-y-4 text-base text-[var(--text-secondary)] leading-relaxed">
+          <p>{t.about.p1}</p>
+          <p>{t.about.p2}</p>
+          <p>{t.about.p3}</p>
+        </div>
+
+        <!-- Education & Running Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+          <div class="brutal-card p-5">
+            <span class="inline-block px-2 py-0.5 bg-[var(--accent-blue)] text-white font-mono text-[10px] font-bold tracking-wider uppercase mb-3">
+              {t.about.educationLabel}
+            </span>
+            <h3 class="font-display font-bold text-lg leading-snug mb-1">
+              {t.about.educationDegree}
+            </h3>
+            <p class="text-sm text-[var(--text-secondary)] mb-3">
+              {t.about.educationSchool}
+            </p>
+            <span class="font-mono text-[11px] font-bold text-[var(--accent-text)] uppercase">
+              ● {t.about.educationStatus}
+            </span>
+          </div>
+
+          <div class="brutal-card p-5 relative overflow-hidden">
+            <span class="inline-block px-2 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-[10px] font-bold tracking-wider uppercase brutal-border mb-3">
+              {t.about.hobbyLabel}
+            </span>
+            <h3 class="font-display font-bold text-lg leading-snug mb-1">
+              {t.about.hobbyTitle}
+            </h3>
+            <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+              {t.about.hobbyDesc}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Terminal / JSON Profile Window (inspired by referen3) -->
+      <div class="lg:col-span-5">
+        <div class="brutal-card brutal-shadow overflow-hidden h-full flex flex-col">
+          <!-- OS Window Bar -->
+          <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--accent-blue)] text-white brutal-border-b">
+            <span class="font-mono text-xs font-bold tracking-wider">
+              {t.about.terminalTitle}
+            </span>
+            <div class="flex items-center gap-1.5 font-mono text-xs font-bold">
+              <span>_</span>
+              <span>□</span>
+              <span>×</span>
+            </div>
+          </div>
+
+          <!-- JSON Body -->
+          <div class="p-5 sm:p-6 bg-[#111116] text-[#F5F4F0] font-mono text-xs sm:text-[13px] leading-7 flex-1 overflow-x-auto">
+            <pre class="whitespace-pre-wrap"><code><span class="text-[#A4A4B2]">{'{'}</span>
+  <span class="text-[#CCFF00]">"name"</span>: <span class="text-white">"{SITE_CONFIG.fullName}"</span>,
+  <span class="text-[#CCFF00]">"campus"</span>: <span class="text-white">"Institut Teknologi Sepuluh Nopember (ITS)"</span>,
+  <span class="text-[#CCFF00]">"major"</span>: <span class="text-white">"S1 Sains Data"</span>,
+  <span class="text-[#CCFF00]">"location"</span>: <span class="text-white">"{SITE_CONFIG.location}"</span>,
+  <span class="text-[#CCFF00]">"interests"</span>: [
+    <span class="text-[#7DD3FC]">"Exploratory Data Analysis (EDA)"</span>,
+    <span class="text-[#7DD3FC]">"Data Interpretation"</span>,
+    <span class="text-[#7DD3FC]">"Machine Learning"</span>
+  ],
+  <span class="text-[#CCFF00]">"running"</span>: {'{'}
+    <span class="text-[#CCFF00]">"longest_distance"</span>: <span class="text-[#7DD3FC]">"Half Marathon (21.1 km)"</span>
+  {'}'},
+  <span class="text-[#CCFF00]">"github"</span>: <span class="text-white">"@{SITE_CONFIG.githubUsername}"</span>
+<span class="text-[#A4A4B2]">{'}'}</span></code></pre>
+          </div>
+
+          <!-- Decorative Stripe Footer -->
+          <div class="h-4 bg-[#CCFF00] brutal-border-t bg-tech-stripes"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 02 / SKILLS & STACK SECTION ==================== -->
+  <section id="skills" class="py-14 sm:py-18 brutal-border-t">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-8">
+      <div class="lg:col-span-7">
+        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+          <span>{t.skills.sectionNum}</span>
+          <span>{t.skills.sectionTitle}</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight uppercase">
+          {t.skills.sectionTitle}
+        </h2>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+          {t.skills.subtitle}
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- SKILLS.PY Window (8 cols) -->
+      <div class="lg:col-span-8 brutal-card overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--accent-blue)] text-white brutal-border-b">
+          <span class="font-mono text-xs font-bold tracking-wider">
+            {t.skills.windowTitle}
+          </span>
+          <div class="flex items-center gap-1.5 font-mono text-xs font-bold">
+            <span>_</span>
+            <span>□</span>
+            <span>×</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 divide-y-[1.5px] sm:divide-y-0 divide-[var(--border-strong)]">
+          {
+            t.skills.items.map((skill, idx) => (
+              <div
+                class:list={[
+                  'p-5 sm:p-6 flex flex-col justify-between',
+                  idx % 2 === 0 && 'sm:border-r-[1.5px] sm:border-[var(--border-strong)]',
+                  idx < 2 && 'sm:border-b-[1.5px] sm:border-[var(--border-strong)]',
+                ]}
+              >
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="inline-flex items-center justify-center px-2 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold brutal-border">
+                      {skill.code}
+                    </span>
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
+                      CORE
+                    </span>
+                  </div>
+                  <h3 class="font-display font-bold text-lg mb-2">
+                    {skill.title}
+                  </h3>
+                  <p class="text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
+                    {skill.desc}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+                  {skill.tags.map((tag) => (
+                    <span class="px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- GITHUB_LANGUAGES.JSON Live Stack Window (4 cols) -->
+      <div class="lg:col-span-4 brutal-card overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[#CCFF00] text-[#111111] brutal-border-b">
+          <span class="font-mono text-xs font-bold tracking-wider">
+            {t.skills.githubLangTitle}
+          </span>
+          <div class="flex items-center gap-1.5 font-mono text-xs font-bold">
+            <span>_</span>
+            <span>□</span>
+            <span>×</span>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
+          <div>
+            <p class="font-mono text-[11px] text-[var(--text-secondary)] mb-5">
+              {t.skills.githubLangSubtitle}
+            </p>
+
+            {
+              repoLanguages.length > 0 ? (
+                <div class="space-y-4">
+                  {repoLanguages.slice(0, 6).map((item) => (
+                    <div>
+                      <div class="flex items-center justify-between font-mono text-xs mb-1.5">
+                        <span class="inline-flex items-center gap-2 font-bold">
+                          <span
+                            class="w-2.5 h-2.5 inline-block border border-[var(--border-strong)]"
+                            style={`background-color: ${item.color};`}
+                          />
+                          {item.name}
+                        </span>
+                        <span class="text-[var(--text-secondary)]">
+                          {item.percentage}% ({item.count})
+                        </span>
+                      </div>
+                      <div class="w-full h-2.5 bg-[var(--bg-muted)] brutal-border overflow-hidden">
+                        <div
+                          class="h-full"
+                          style={`width: ${item.percentage}%; background-color: ${item.color};`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div class="p-4 bg-[var(--bg-muted)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-secondary)]">
+                  {t.skills.noLangFallback}
+                </div>
+              )
+            }
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between font-mono text-[11px]">
+            <span class="text-[var(--text-secondary)]">SOURCE: GITHUB API</span>
+            <a
+              href={SITE_CONFIG.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-bold text-[var(--accent-text)] hover:underline"
+            >
+              @{SITE_CONFIG.githubUsername} ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 03 / GITHUB PROJECTS SECTION ==================== -->
+  <section id="projects" class="py-14 sm:py-18 brutal-border-t">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div>
+        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+          <span>{t.projects.sectionNum}</span>
+          <span>{t.projects.sectionTitle}</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight uppercase">
+          {t.projects.sectionTitle}
+        </h2>
+        <p class="text-sm sm:text-base text-[var(--text-secondary)] mt-2 max-w-2xl">
+          {t.projects.subtitle}
+        </p>
+      </div>
+
+      <a
+        href={`/${lang}/projects`}
+        class="inline-flex items-center gap-2 px-5 py-3 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-wider uppercase brutal-btn self-start md:self-auto"
+      >
+        <span>{t.projects.viewAll} ({repos.length})</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <!-- Connected GitHub Profile Banner (Uses GitHub Avatar!) -->
+    <div class="brutal-card brutal-shadow p-5 sm:p-6 mb-8 bg-tech-dots">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div class="flex items-center gap-4 sm:gap-5">
+          <div class="relative shrink-0">
+            <img
+              src={profile.avatar_url}
+              alt={`GitHub Avatar @${profile.login}`}
+              width="76"
+              height="76"
+              class="w-16 h-16 sm:w-20 sm:h-20 object-cover brutal-border bg-[var(--bg-muted)]"
+              loading="lazy"
+            />
+            <span
+              class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-[9px] font-bold brutal-border"
+            >
+              GH
+            </span>
+          </div>
+
+          <div>
+            <p class="font-mono text-[10px] font-bold tracking-widest uppercase text-[var(--accent-text)] mb-1">
+              ● {t.projects.githubCardLabel}
+            </p>
+            <h3 class="font-display font-bold text-xl sm:text-2xl leading-tight">
+              {profile.name || SITE_CONFIG.fullName}
+              <span class="font-mono text-sm font-normal text-[var(--text-secondary)] ml-2">
+                @{profile.login}
+              </span>
+            </h3>
+            {
+              profile.bio && (
+                <p class="text-sm text-[var(--text-secondary)] mt-1 max-w-xl">
+                  {profile.bio}
+                </p>
+              )
+            }
+          </div>
+        </div>
+
+        <!-- GitHub Profile Live Counters + Link -->
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+          <div class="flex items-center gap-4 px-4 py-2.5 bg-[var(--bg-surface)] brutal-border font-mono text-xs">
+            <div>
+              <span class="block font-bold text-base leading-none">{totalReposCount}</span>
+              <span class="text-[10px] uppercase text-[var(--text-secondary)]">{t.projects.githubReposCount}</span>
+            </div>
+            <div class="w-px h-7 bg-[var(--border-subtle)]"></div>
+            <div>
+              <span class="block font-bold text-base leading-none">{profile.followers}</span>
+              <span class="text-[10px] uppercase text-[var(--text-secondary)]">{t.projects.githubFollowers}</span>
+            </div>
+            <div class="w-px h-7 bg-[var(--border-subtle)]"></div>
+            <div>
+              <span class="block font-bold text-base leading-none">{profile.following}</span>
+              <span class="text-[10px] uppercase text-[var(--text-secondary)]">{t.projects.githubFollowing}</span>
+            </div>
+          </div>
+
+          <a
+            href={profile.html_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-3 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-wider uppercase brutal-btn"
+          >
+            <span>{t.projects.openGithubProfile}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repositories Grid -->
+    {
+      featuredRepos.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {featuredRepos.map((repo, index) => (
+            <ProjectCard repo={repo} index={index} lang={lang} />
+          ))}
+        </div>
+      ) : (
+        <div class="brutal-card p-8 sm:p-10 text-center">
+          <p class="font-display font-bold text-xl mb-2">{t.projects.emptyStateTitle}</p>
+          <p class="text-sm text-[var(--text-secondary)] max-w-lg mx-auto mb-5">
+            {rateLimited ? t.projects.apiNotice : t.projects.emptyStateDesc}
+          </p>
+          <a
+            href={SITE_CONFIG.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold uppercase brutal-btn"
+          >
+            <span>{t.projects.openGithubProfile}</span>
+            <span>↗</span>
+          </a>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- ==================== 04 / CONTACT SECTION ==================== -->
+  <ContactSection lang={lang} />
+</Layout>

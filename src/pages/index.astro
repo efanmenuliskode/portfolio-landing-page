@@ -1,0 +1,9 @@
+---
+const acceptLanguage = Astro.request.headers.get('accept-language')?.toLowerCase() ?? '';
+// Default to Indonesian ('id') unless browser explicitly prefers English ahead of Indonesian
+const idIndex = acceptLanguage.indexOf('id');
+const enIndex = acceptLanguage.indexOf('en');
+const targetLang = enIndex !== -1 && (idIndex === -1 || enIndex < idIndex) ? 'en' : 'id';
+
+return Astro.redirect(`/${targetLang}`, 302);
+---

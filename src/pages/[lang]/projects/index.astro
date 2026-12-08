@@ -1,0 +1,270 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ProjectCard from '../../../components/ProjectCard.astro';
+import {
+  getTranslations,
+  isValidLang,
+  SITE_CONFIG,
+  type Lang,
+} from '../../../i18n/translations';
+import {
+  aggregateRepoLanguages,
+  getGitHubProfile,
+  getGitHubRepos,
+} from '../../../lib/github';
+
+const rawLang = Astro.params.lang;
+if (!isValidLang(rawLang)) {
+  return Astro.redirect('/id/projects', 302);
+}
+const lang: Lang = rawLang;
+const t = getTranslations(lang);
+
+Astro.response.headers.set(
+  'Cache-Control',
+  'public, s-maxage=3600, stale-while-revalidate=86400'
+);
+
+const [profile, { repos, rateLimited }] = await Promise.all([
+  getGitHubProfile(),
+  getGitHubRepos(),
+]);
+
+const languages = aggregateRepoLanguages(repos);
+---
+
+<Layout
+  lang={lang}
+  title={t.meta.projectsTitle}
+  description={t.projects.allProjectsSubtitle}
+  activeNav="projects"
+>
+  <section class="py-10 sm:py-14">
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)] mb-5">
+      <a href={`/${lang}`} class="hover:text-[var(--accent-text)] transition-colors">
+        {t.projectDetail.backToHome}
+      </a>
+      <span>/</span>
+      <span class="text-[var(--text-primary)] font-bold">{t.projects.sectionTitle}</span>
+    </div>
+
+    <!-- Header & GitHub Badge -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 brutal-border-b mb-8">
+      <div class="lg:col-span-8">
+        <span class="inline-block px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-widest uppercase brutal-border mb-3">
+          LIVE GITHUB API · @{SITE_CONFIG.githubUsername}
+        </span>
+        <h1 class="font-display font-bold text-3xl sm:text-5xl tracking-tight uppercase leading-none mb-4">
+          {t.projects.allProjectsPageTitle}
+        </h1>
+        <p class="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+          {t.projects.allProjectsSubtitle}
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 flex lg:justify-end">
+        <a
+          href={profile.html_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-3.5 p-3.5 brutal-card brutal-card-hover w-full sm:w-auto"
+        >
+          <img
+            src={profile.avatar_url}
+            alt={`GitHub @${profile.login}`}
+            width="48"
+            height="48"
+            class="w-12 h-12 object-cover brutal-border shrink-0"
+          />
+          <div class="min-w-0">
+            <p class="font-mono text-xs font-bold truncate">@{profile.login}</p>
+            <p class="font-mono text-[11px] text-[var(--text-secondary)]">
+              {repos.length} {t.projects.reposWord} ↗
+            </p>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Search & Language Filter Controls -->
+    {
+      repos.length > 0 && (
+        <div class="mb-8 space-y-4">
+          <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative flex-1 max-w-lg">
+              <input
+                type="search"
+                id="repo-search"
+                placeholder={t.projects.searchPlaceholder}
+                class="w-full h-11 pl-10 pr-4 bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] font-mono text-xs sm:text-sm brutal-border focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue)]"
+              />
+              <svg
+                class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </div>
+
+            <p class="font-mono text-xs text-[var(--text-secondary)]">
+              {t.projects.showingCount}{' '}
+              <strong id="visible-count" class="text-[var(--text-primary)]">
+                {repos.length}
+              </strong>{' '}
+              {t.projects.ofCount} {repos.length} {t.projects.reposWord}
+            </p>
+          </div>
+
+          <!-- Language Filter Pills -->
+          {languages.length > 0 && (
+            <div class="flex flex-wrap gap-2" id="lang-filter-bar">
+              <button
+                type="button"
+                data-lang-filter="all"
+                class="px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider bg-[var(--accent-blue)] text-white brutal-btn cursor-pointer"
+              >
+                {t.projects.allLanguages} ({repos.length})
+              </button>
+              {languages.map((item) => (
+                <button
+                  type="button"
+                  data-lang-filter={item.name.toLowerCase()}
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-xs font-medium bg-[var(--bg-surface)] text-[var(--text-primary)] brutal-btn cursor-pointer"
+                >
+                  <span
+                    class="w-2 h-2 rounded-full"
+                    style={`background-color: ${item.color};`}
+                  />
+                  <span>{item.name}</span>
+                  <span class="opacity-60">({item.count})</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    <!-- Projects Grid -->
+    {
+      repos.length > 0 ? (
+        <>
+          <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {repos.map((repo, index) => (
+              <ProjectCard repo={repo} index={index} lang={lang} />
+            ))}
+          </div>
+
+          <!-- Empty filter result -->
+          <div id="no-match-box" class="hidden brutal-card p-10 text-center mt-6">
+            <p class="font-display font-bold text-lg mb-3">{t.projects.noMatch}</p>
+            <button
+              type="button"
+              id="reset-filter-btn"
+              class="px-5 py-2.5 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold uppercase brutal-btn cursor-pointer"
+            >
+              {t.projects.resetFilter}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div class="brutal-card p-10 text-center">
+          <p class="font-display font-bold text-xl mb-2">{t.projects.emptyStateTitle}</p>
+          <p class="text-sm text-[var(--text-secondary)] max-w-lg mx-auto mb-5">
+            {rateLimited ? t.projects.apiNotice : t.projects.emptyStateDesc}
+          </p>
+          <a
+            href={SITE_CONFIG.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold uppercase brutal-btn"
+          >
+            <span>{t.projects.openGithubProfile}</span>
+            <span>↗</span>
+          </a>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Client-side instant search & language filtering -->
+  <script is:inline>
+    (() => {
+      const searchInput = document.getElementById('repo-search');
+      const filterButtons = document.querySelectorAll('[data-lang-filter]');
+      const cards = document.querySelectorAll('[data-project-card]');
+      const countEl = document.getElementById('visible-count');
+      const noMatchBox = document.getElementById('no-match-box');
+      const resetBtn = document.getElementById('reset-filter-btn');
+
+      if (!cards.length) return;
+
+      let activeLang = 'all';
+      let query = '';
+
+      const applyFilters = () => {
+        let visible = 0;
+        const q = query.trim().toLowerCase();
+
+        cards.forEach((card) => {
+          const name = card.getAttribute('data-name') || '';
+          const desc = card.getAttribute('data-desc') || '';
+          const lang = card.getAttribute('data-language') || '';
+          const topics = card.getAttribute('data-topics') || '';
+
+          const matchesLang = activeLang === 'all' || lang === activeLang;
+          const matchesQuery =
+            !q || name.includes(q) || desc.includes(q) || topics.includes(q) || lang.includes(q);
+
+          const show = matchesLang && matchesQuery;
+          card.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+
+        if (countEl) countEl.textContent = String(visible);
+        if (noMatchBox) noMatchBox.classList.toggle('hidden', visible > 0);
+      };
+
+      const setActiveButton = (selected) => {
+        filterButtons.forEach((btn) => {
+          const isSelected = btn.getAttribute('data-lang-filter') === selected;
+          btn.classList.toggle('bg-[var(--accent-blue)]', isSelected);
+          btn.classList.toggle('text-white', isSelected);
+          btn.classList.toggle('font-bold', isSelected);
+          btn.classList.toggle('bg-[var(--bg-surface)]', !isSelected);
+          btn.classList.toggle('text-[var(--text-primary)]', !isSelected);
+        });
+      };
+
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          query = e.target.value || '';
+          applyFilters();
+        });
+      }
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeLang = btn.getAttribute('data-lang-filter') || 'all';
+          setActiveButton(activeLang);
+          applyFilters();
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          activeLang = 'all';
+          query = '';
+          if (searchInput) searchInput.value = '';
+          setActiveButton('all');
+          applyFilters();
+        });
+      }
+    })();
+  </script>
+</Layout>

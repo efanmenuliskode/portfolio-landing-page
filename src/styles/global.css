@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-cobalt: #0038ff;
+  --color-cobalt-dark: #295bff;
+  --color-lime-acid: #ccff00;
+  --color-paper: #f5f4f0;
+  --color-carbon: #0d0d10;
+}
+
+:root {
+  --bg-page: #f5f4f0;
+  --bg-surface: #ffffff;
+  --bg-muted: #eae8e1;
+  --bg-inverse: #111111;
+  --text-primary: #111111;
+  --text-secondary: #4a4a55;
+  --text-inverse: #f5f4f0;
+  --border-strong: #111111;
+  --border-subtle: rgba(17, 17, 17, 0.16);
+  --accent-blue: #0038ff;
+  --accent-blue-hover: #0028c7;
+  --accent-text: #0038ff;
+  --accent-lime: #ccff00;
+  --shadow-hard: 4px 4px 0px #111111;
+  --shadow-hard-sm: 2px 2px 0px #111111;
+  --grid-dot: rgba(17, 17, 17, 0.14);
+}
+
+html.dark {
+  --bg-page: #0d0d10;
+  --bg-surface: #15151b;
+  --bg-muted: #1e1e26;
+  --bg-inverse: #f5f4f0;
+  --text-primary: #f5f4f0;
+  --text-secondary: #a4a4b2;
+  --text-inverse: #111111;
+  --border-strong: #dedcd4;
+  --border-subtle: rgba(245, 244, 240, 0.16);
+  --accent-blue: #295bff;
+  --accent-blue-hover: #4773ff;
+  --accent-text: #7aa2ff;
+  --accent-lime: #ccff00;
+  --shadow-hard: 4px 4px 0px #ccff00;
+  --shadow-hard-sm: 2px 2px 0px #295bff;
+  --grid-dot: rgba(245, 244, 240, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: #ccff00;
+  color: #111111;
+}
+
+/* Neo-Brutalist Swiss Utility Classes */
+.brutal-border {
+  border: 1.5px solid var(--border-strong);
+}
+
+.brutal-border-b {
+  border-bottom: 1.5px solid var(--border-strong);
+}
+
+.brutal-border-t {
+  border-top: 1.5px solid var(--border-strong);
+}
+
+.brutal-border-r {
+  border-right: 1.5px solid var(--border-strong);
+}
+
+.brutal-border-l {
+  border-left: 1.5px solid var(--border-strong);
+}
+
+.brutal-shadow {
+  box-shadow: var(--shadow-hard);
+}
+
+.brutal-shadow-sm {
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.brutal-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 160ms ease;
+}
+
+.brutal-card-hover:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: var(--shadow-hard);
+}
+
+.brutal-btn {
+  border: 1.5px solid var(--border-strong);
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.brutal-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.brutal-btn:active {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+.bg-tech-dots {
+  background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.bg-tech-stripes {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    var(--border-strong),
+    var(--border-strong) 4px,
+    transparent 4px,
+    transparent 12px
+  );
+}
+
+/* Rendered GitHub README Markdown Styling */
+.readme-prose {
+  color: var(--text-primary);
+  font-size: 0.98rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+.readme-prose > :first-child {
+  margin-top: 0;
+}
+
+.readme-prose h1,
+.readme-prose h2,
+.readme-prose h3,
+.readme-prose h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  margin-top: 2rem;
+  margin-bottom: 0.85rem;
+}
+
+.readme-prose h1 {
+  font-size: 1.85rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid var(--border-strong);
+}
+
+.readme-prose h2 {
+  font-size: 1.45rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.readme-prose h3 {
+  font-size: 1.2rem;
+}
+
+.readme-prose p {
+  margin-top: 0.85rem;
+  margin-bottom: 0.85rem;
+  color: var(--text-primary);
+}
+
+.readme-prose a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.readme-prose a:hover {
+  background-color: var(--accent-lime);
+  color: #111111;
+  text-decoration: none;
+}
+
+.readme-prose ul,
+.readme-prose ol {
+  margin: 0.9rem 0;
+  padding-left: 1.5rem;
+}
+
+.readme-prose ul {
+  list-style-type: square;
+}
+
+.readme-prose ol {
+  list-style-type: decimal;
+}
+
+.readme-prose li {
+  margin: 0.35rem 0;
+}
+
+.readme-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1.15rem;
+  border-left: 4px solid var(--accent-blue);
+  background-color: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.readme-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background-color: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  padding: 0.15em 0.38em;
+}
+
+.readme-prose pre {
+  margin: 1.25rem 0;
+  padding: 1.1rem 1.25rem;
+  background-color: #111116;
+  color: #f4f4f0;
+  border: 1.5px solid var(--border-strong);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.readme-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.85rem;
+}
+
+.readme-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.readme-prose th,
+.readme-prose td {
+  border: 1px solid var(--border-strong);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+}
+
+.readme-prose th {
+  background-color: var(--bg-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.readme-prose img {
+  max-width: 100%;
+  height: auto;
+  margin: 1.25rem 0;
+  border: 1.5px solid var(--border-strong);
+  background-color: #ffffff;
+}
+
+/* Inline badges (like shields.io) shouldn't look like giant framed posters */
+.readme-prose p > img,
+.readme-prose a > img {
+  display: inline-block;
+  margin: 0.25rem 0.25rem 0.25rem 0;
+}
+
+.readme-prose hr {
+  border: none;
+  border-top: 1.5px solid var(--border-strong);
+  margin: 2rem 0;
+}
