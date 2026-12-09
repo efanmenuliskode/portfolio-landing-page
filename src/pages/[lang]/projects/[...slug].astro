@@ -7,10 +7,10 @@ import {
   type Lang,
 } from '../../../i18n/translations';
 import {
-  EDGE_CACHE_HEADER,
   formatRepoDate,
   formatRepoDisplayName,
   formatRepoSize,
+  getCacheControlHeader,
   getGitHubProfile,
   getGitHubRepoDetail,
   getLanguageColor,
@@ -62,8 +62,11 @@ const [detail, profile] = await Promise.all([
 if (!detail.repo) {
   Astro.response.status = 404;
 } else {
-  // Cache SSR response on Vercel Edge for 2 minutes
-  Astro.response.headers.set('Cache-Control', EDGE_CACHE_HEADER);
+  // Cache cleanly for 2 minutes on Vercel Edge; avoid long-caching degraded responses
+  Astro.response.headers.set(
+    'Cache-Control',
+    getCacheControlHeader(detail.rateLimited || Boolean(detail.repo.isFallback))
+  );
 }
 
 const repo = detail.repo;

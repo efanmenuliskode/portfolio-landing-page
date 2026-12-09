@@ -13,6 +13,13 @@ const GITHUB_API_BASE = 'https://api.github.com';
 export const EDGE_CACHE_HEADER =
   'public, max-age=0, s-maxage=120, stale-while-revalidate=60';
 
+/** Short cache header used if GitHub API was temporarily rate-limited/degraded */
+export const DEGRADED_CACHE_HEADER = 'public, max-age=0, s-maxage=15';
+
+export function getCacheControlHeader(isDegraded: boolean): string {
+  return isDegraded ? DEGRADED_CACHE_HEADER : EDGE_CACHE_HEADER;
+}
+
 export interface GitHubProfile {
   login: string;
   name: string | null;
@@ -63,6 +70,8 @@ export interface GitHubRepo {
   /** Present when loaded from COLLABORATION_REPOS */
   isCollaboration?: boolean;
   collabRole?: CollaborationRepoConfig['role'];
+  /** True if built from local config fallback due to GitHub API rate limit */
+  isFallback?: boolean;
 }
 
 export interface GitHubContentItem {
@@ -141,28 +150,32 @@ export function getProjectDetailPath(
   return `/${lang}/projects/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repo.name)}`;
 }
 
-// Lightweight in-memory TTL cache (disabled in local dev for instant GitHub updates; 60s in production)
+// In-memory TTL cache with stale-if-error fallback (fresh cache bypassed in local dev for instant updates)
 interface CacheEntry<T> {
   data: T;
   expiresAt: number;
 }
 
 const MEMORY_CACHE = new Map<string, CacheEntry<unknown>>();
-const CACHE_TTL_MS = 1000 * 60; // 1 minute in production
+const CACHE_TTL_MS = 1000 * 60; // 1 minute fresh window in production
 
-function getCached<T>(key: string): T | null {
+function getFreshCached<T>(key: string): T | null {
   if (import.meta.env.DEV) return null;
   const entry = MEMORY_CACHE.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
-    MEMORY_CACHE.delete(key);
+    // Keep stale entry in map so it can serve as stale-if-error fallback if GitHub rate-limits
     return null;
   }
   return entry.data as T;
 }
 
+function getStaleCached<T>(key: string): T | null {
+  const entry = MEMORY_CACHE.get(key);
+  return entry ? (entry.data as T) : null;
+}
+
 function setCached<T>(key: string, data: T): void {
-  if (import.meta.env.DEV) return;
   MEMORY_CACHE.set(key, {
     data,
     expiresAt: Date.now() + CACHE_TTL_MS,
@@ -189,7 +202,7 @@ async function githubFetch<T>(
   endpoint: string,
   cacheKey: string
 ): Promise<{ data: T | null; status: number; rateLimited: boolean }> {
-  const cached = getCached<T>(cacheKey);
+  const cached = getFreshCached<T>(cacheKey);
   if (cached !== null) {
     return { data: cached, status: 200, rateLimited: false };
   }
@@ -200,10 +213,18 @@ async function githubFetch<T>(
     });
 
     if (response.status === 403 || response.status === 429) {
+      const stale = getStaleCached<T>(cacheKey);
+      if (stale !== null) {
+        return { data: stale, status: 200, rateLimited: true };
+      }
       return { data: null, status: response.status, rateLimited: true };
     }
 
     if (!response.ok) {
+      const stale = getStaleCached<T>(cacheKey);
+      if (stale !== null && response.status >= 500) {
+        return { data: stale, status: 200, rateLimited: false };
+      }
       return { data: null, status: response.status, rateLimited: false };
     }
 
@@ -211,8 +232,48 @@ async function githubFetch<T>(
     setCached(cacheKey, data);
     return { data, status: response.status, rateLimited: false };
   } catch {
+    const stale = getStaleCached<T>(cacheKey);
+    if (stale !== null) {
+      return { data: stale, status: 200, rateLimited: false };
+    }
     return { data: null, status: 0, rateLimited: false };
   }
+}
+
+function buildFallbackCollabRepo(
+  item: CollaborationRepoConfig,
+  index: number
+): GitHubRepo {
+  return {
+    id: -(index + 1),
+    name: item.repo,
+    full_name: `${item.owner}/${item.repo}`,
+    html_url: `https://github.com/${encodeURIComponent(item.owner)}/${encodeURIComponent(item.repo)}`,
+    description: item.fallbackDescription ?? null,
+    fork: false,
+    created_at: '',
+    updated_at: '',
+    pushed_at: '',
+    homepage: null,
+    size: 0,
+    stargazers_count: 0,
+    watchers_count: 0,
+    forks_count: 0,
+    open_issues_count: 0,
+    language: item.fallbackLanguage ?? null,
+    topics: [],
+    default_branch: item.fallbackBranch || 'main',
+    archived: false,
+    owner: {
+      login: item.owner,
+      avatar_url: `https://github.com/${encodeURIComponent(item.owner)}.png`,
+      html_url: `https://github.com/${encodeURIComponent(item.owner)}`,
+    },
+    license: null,
+    isCollaboration: true,
+    collabRole: item.role,
+    isFallback: true,
+  };
 }
 
 export async function getGitHubProfile(): Promise<GitHubProfile> {
@@ -260,7 +321,7 @@ export async function getGitHubRepos(): Promise<{
     return new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime();
   });
 
-  return { repos: sorted, rateLimited: false };
+  return { repos: sorted, rateLimited: res.rateLimited };
 }
 
 export async function getCollaborationRepos(): Promise<{
@@ -272,34 +333,40 @@ export async function getCollaborationRepos(): Promise<{
   }
 
   const results = await Promise.all(
-    COLLABORATION_REPOS.map(async (item) => {
+    COLLABORATION_REPOS.map(async (item, index) => {
       const safeOwner = encodeURIComponent(item.owner);
       const safeRepo = encodeURIComponent(item.repo);
       const res = await githubFetch<GitHubRepo>(
         `/repos/${safeOwner}/${safeRepo}`,
         `collab-repo:${item.owner}:${item.repo}`
       );
-      return { item, res };
+      return { item, index, res };
     })
   );
 
   let rateLimited = false;
   const repos: GitHubRepo[] = [];
 
-  for (const { item, res } of results) {
+  for (const { item, index, res } of results) {
     if (res.rateLimited) rateLimited = true;
     if (res.data) {
       repos.push({
         ...res.data,
+        description: res.data.description || item.fallbackDescription || null,
         isCollaboration: true,
         collabRole: item.role,
       });
+    } else {
+      // Never silently drop a configured collaboration repo if GitHub API is rate-limited/unavailable
+      repos.push(buildFallbackCollabRepo(item, index));
     }
   }
 
-  repos.sort(
-    (a, b) => new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime()
-  );
+  repos.sort((a, b) => {
+    const timeA = a.pushed_at ? new Date(a.pushed_at).getTime() : 0;
+    const timeB = b.pushed_at ? new Date(b.pushed_at).getTime() : 0;
+    return timeB - timeA;
+  });
 
   return { repos, rateLimited };
 }
@@ -380,6 +447,19 @@ function decodeBase64Utf8(base64: string): string {
   return new TextDecoder('utf-8').decode(bytes);
 }
 
+export async function renderMarkdownText(
+  markdown: string,
+  owner: string,
+  repoName: string,
+  defaultBranch: string
+): Promise<string> {
+  const rawHtml = await marked.parse(markdown, {
+    gfm: true,
+    breaks: false,
+  });
+  return rewriteRelativeUrls(rawHtml, owner, repoName, defaultBranch);
+}
+
 export async function renderReadmeMarkdown(
   base64Content: string,
   owner: string,
@@ -387,11 +467,37 @@ export async function renderReadmeMarkdown(
   defaultBranch: string
 ): Promise<string> {
   const markdown = decodeBase64Utf8(base64Content);
-  const rawHtml = await marked.parse(markdown, {
-    gfm: true,
-    breaks: false,
-  });
-  return rewriteRelativeUrls(rawHtml, owner, repoName, defaultBranch);
+  return renderMarkdownText(markdown, owner, repoName, defaultBranch);
+}
+
+/** Fallback fetch directly from raw.githubusercontent.com (no GitHub REST API rate limit) */
+async function fetchRawReadmeFallback(
+  owner: string,
+  repoName: string,
+  branch: string
+): Promise<string | null> {
+  const branches = Array.from(new Set([branch || 'main', 'main', 'master']));
+  const filenames = ['README.md', 'readme.md'];
+
+  for (const b of branches) {
+    for (const file of filenames) {
+      try {
+        const url = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/${encodeURIComponent(b)}/${file}`;
+        const res = await fetch(url, {
+          headers: { 'User-Agent': 'zefanya-portfolio-astro' },
+        });
+        if (res.ok) {
+          const text = await res.text();
+          if (text.trim().length > 0) {
+            return renderMarkdownText(text, owner, repoName, b);
+          }
+        }
+      } catch {
+        // try next candidate
+      }
+    }
+  }
+  return null;
 }
 
 export async function getGitHubRepoDetail(
@@ -445,7 +551,28 @@ export async function getGitHubRepoDetail(
       ),
     ]);
 
-  if (!repoRes.data) {
+  const anyRateLimited =
+    repoRes.rateLimited ||
+    langsRes.rateLimited ||
+    readmeRes.rateLimited ||
+    contentsRes.rateLimited ||
+    contributorsRes.rateLimited;
+
+  let repo: GitHubRepo | null = null;
+  if (repoRes.data) {
+    repo = {
+      ...repoRes.data,
+      description:
+        repoRes.data.description || collabConfig?.fallbackDescription || null,
+      isCollaboration: Boolean(collabConfig),
+      collabRole: collabConfig?.role,
+    };
+  } else if (collabConfig) {
+    // Graceful fallback if GitHub API is rate-limited for a configured collaboration repo
+    repo = buildFallbackCollabRepo(collabConfig, 0);
+  }
+
+  if (!repo) {
     return {
       repo: null,
       languages: [],
@@ -454,15 +581,9 @@ export async function getGitHubRepoDetail(
       contributors: [],
       isCollaboration: Boolean(collabConfig),
       collabRole: collabConfig?.role,
-      rateLimited: repoRes.rateLimited,
+      rateLimited: anyRateLimited,
     };
   }
-
-  const repo: GitHubRepo = {
-    ...repoRes.data,
-    isCollaboration: Boolean(collabConfig),
-    collabRole: collabConfig?.role,
-  };
 
   // Calculate language breakdown percentages
   const languages: LanguageStat[] = [];
@@ -479,13 +600,26 @@ export async function getGitHubRepoDetail(
         });
       }
     }
+  } else if (repo.language) {
+    languages.push({
+      name: repo.language,
+      bytes: 0,
+      percentage: 100,
+      color: getLanguageColor(repo.language),
+    });
   }
 
-  // Render README Markdown with owner-aware relative URL rewriting
+  // Render README Markdown (with zero-rate-limit raw.githubusercontent.com fallback!)
   let readmeHtml: string | null = null;
   if (readmeRes.data?.content) {
     readmeHtml = await renderReadmeMarkdown(
       readmeRes.data.content,
+      resolvedOwner,
+      repo.name,
+      repo.default_branch || 'main'
+    );
+  } else if (readmeRes.rateLimited || !repoRes.data) {
+    readmeHtml = await fetchRawReadmeFallback(
       resolvedOwner,
       repo.name,
       repo.default_branch || 'main'
@@ -515,13 +649,14 @@ export async function getGitHubRepoDetail(
     contributors,
     isCollaboration: Boolean(collabConfig),
     collabRole: collabConfig?.role,
-    rateLimited: false,
+    rateLimited: anyRateLimited,
   };
 }
 
 export function formatRepoDate(isoDate: string, lang: Lang): string {
+  if (!isoDate) return '—';
   const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return isoDate;
+  if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-US', {
     day: 'numeric',
     month: 'short',
@@ -530,6 +665,7 @@ export function formatRepoDate(isoDate: string, lang: Lang): string {
 }
 
 export function formatRepoSize(kb: number): string {
+  if (kb <= 0) return '—';
   if (kb < 1024) return `${kb} KB`;
   return `${(kb / 1024).toFixed(1)} MB`;
 }

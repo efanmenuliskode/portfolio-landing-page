@@ -10,7 +10,7 @@ import {
 } from '../../i18n/translations';
 import {
   aggregateRepoLanguages,
-  EDGE_CACHE_HEADER,
+  getCacheControlHeader,
   getCollaborationRepos,
   getGitHubProfile,
   getGitHubRepos,
@@ -23,15 +23,18 @@ if (!isValidLang(rawLang)) {
 const lang: Lang = rawLang;
 const t = getTranslations(lang);
 
-// Cache SSR response on Vercel Edge for 2 minutes
-Astro.response.headers.set('Cache-Control', EDGE_CACHE_HEADER);
-
-const [profile, { repos, rateLimited }, { repos: collabRepos }] =
+const [profile, { repos, rateLimited }, { repos: collabRepos, rateLimited: collabRateLimited }] =
   await Promise.all([
     getGitHubProfile(),
     getGitHubRepos(),
     getCollaborationRepos(),
   ]);
+
+// Cache cleanly for 2 minutes on Vercel Edge; avoid long-caching degraded/rate-limited responses
+Astro.response.headers.set(
+  'Cache-Control',
+  getCacheControlHeader(rateLimited || collabRateLimited || Boolean(profile.isFallback))
+);
 
 const featuredRepos = repos.slice(0, 6);
 const repoLanguages = aggregateRepoLanguages([...repos, ...collabRepos]);

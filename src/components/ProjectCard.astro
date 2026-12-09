@@ -140,9 +140,13 @@ const roleLabel = repo.collabRole?.[lang] || t.projects.collabContributor;
         </svg>
         {repo.forks_count}
       </span>
-      <span class="hidden sm:inline opacity-80">
-        · {formatRepoDate(repo.pushed_at, lang)}
-      </span>
+      {
+        repo.pushed_at && (
+          <span class="hidden sm:inline opacity-80">
+            · {formatRepoDate(repo.pushed_at, lang)}
+          </span>
+        )
+      }
     </div>
 
     <span

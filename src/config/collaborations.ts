@@ -8,6 +8,10 @@ export interface CollaborationRepoConfig {
     id: string;
     en: string;
   };
+  /** Optional fallback metadata used only if GitHub REST API is temporarily rate-limited */
+  fallbackLanguage?: string;
+  fallbackBranch?: string;
+  fallbackDescription?: string;
 }
 
 /**
@@ -23,15 +27,19 @@ export const COLLABORATION_REPOS: CollaborationRepoConfig[] = [
       id: 'Kontributor',
       en: 'Contributor',
     },
+    fallbackLanguage: 'Python',
+    fallbackBranch: 'main',
   },
   {
-  owner: 'fhhmiii',
-  repo: 'FP-PSDA',
-  role: {
-    id: 'Kontributor',
-    en: 'Contributor',
+    owner: 'fhhmiii',
+    repo: 'FP-PSDA',
+    role: {
+      id: 'Kontributor',
+      en: 'Contributor',
+    },
+    fallbackLanguage: 'TypeScript',
+    fallbackBranch: 'main',
   },
-}
 ];
 
 export function findCollaborationConfig(
