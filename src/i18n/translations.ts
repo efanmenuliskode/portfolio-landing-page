@@ -16,6 +16,7 @@ export const SITE_CONFIG = {
   instagramHandle: 'zefanyazch',
   instagramUrl: 'https://instagram.com/zefanyazch',
   githubUrl: 'https://github.com/efanmenuliskode',
+  linkedinUrl: 'https://www.linkedin.com/in/zefanya-zachary-soelistiono-bbb675250/',
   mailtoUrl: 'mailto:zefanya0803@gmail.com',
   location: 'Surabaya, Indonesia',
   university: 'ITS',
@@ -193,7 +194,7 @@ export const translations = {
       sectionTitle: 'MARI TERHUBUNG',
       headline: 'TERBUKA UNTUK DISKUSI DATA, KOLABORASI & PROYEK.',
       subtitle:
-        'Klik salah satu kanal di bawah ini untuk langsung diarahkan ke email, Instagram, atau profil GitHub saya.',
+        'Klik salah satu kanal di bawah ini untuk langsung diarahkan ke email, Instagram, GitHub, atau LinkedIn saya.',
       emailLabel: 'KIRIM EMAIL LANGSUNG',
       emailAction: 'Buka Aplikasi Email',
       copyEmail: 'Salin Email',
@@ -202,6 +203,8 @@ export const translations = {
       instagramAction: 'Kunjungi Profil IG',
       githubLabel: 'GITHUB',
       githubAction: 'Jelajahi Repositori',
+      linkedinLabel: 'LINKEDIN',
+      linkedinAction: 'Terhubung di LinkedIn',
     },
     footer: {
       builtWith: 'Dibangun dengan Astro & GitHub API · Siap di Vercel',
@@ -379,7 +382,7 @@ export const translations = {
       sectionTitle: "LET'S CONNECT",
       headline: 'OPEN FOR DATA DISCUSSIONS, COLLABORATION & PROJECTS.',
       subtitle:
-        'Click any channel below to be redirected straight to my email, Instagram, or GitHub profile.',
+        'Click any channel below to be redirected straight to my email, Instagram, GitHub, or LinkedIn profile.',
       emailLabel: 'SEND DIRECT EMAIL',
       emailAction: 'Open Mail Client',
       copyEmail: 'Copy Email',
@@ -388,6 +391,8 @@ export const translations = {
       instagramAction: 'Visit IG Profile',
       githubLabel: 'GITHUB',
       githubAction: 'Explore Repositories',
+      linkedinLabel: 'LINKEDIN',
+      linkedinAction: 'Connect on LinkedIn',
     },
     footer: {
       builtWith: 'Built with Astro & GitHub API · Powered by Vercel',
