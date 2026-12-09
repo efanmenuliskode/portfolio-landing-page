@@ -9,6 +9,8 @@ import {
 } from '../../../i18n/translations';
 import {
   aggregateRepoLanguages,
+  EDGE_CACHE_HEADER,
+  getCollaborationRepos,
   getGitHubProfile,
   getGitHubRepos,
 } from '../../../lib/github';
@@ -20,17 +22,19 @@ if (!isValidLang(rawLang)) {
 const lang: Lang = rawLang;
 const t = getTranslations(lang);
 
-Astro.response.headers.set(
-  'Cache-Control',
-  'public, s-maxage=3600, stale-while-revalidate=86400'
-);
+// Cache SSR response on Vercel Edge for 2 minutes
+Astro.response.headers.set('Cache-Control', EDGE_CACHE_HEADER);
 
-const [profile, { repos, rateLimited }] = await Promise.all([
-  getGitHubProfile(),
-  getGitHubRepos(),
-]);
+const [profile, { repos, rateLimited }, { repos: collabRepos }] =
+  await Promise.all([
+    getGitHubProfile(),
+    getGitHubRepos(),
+    getCollaborationRepos(),
+  ]);
 
-const languages = aggregateRepoLanguages(repos);
+const allRepos = [...repos, ...collabRepos];
+const languages = aggregateRepoLanguages(allRepos);
+const totalCount = allRepos.length;
 ---
 
 <Layout
@@ -80,7 +84,7 @@ const languages = aggregateRepoLanguages(repos);
           <div class="min-w-0">
             <p class="font-mono text-xs font-bold truncate">@{profile.login}</p>
             <p class="font-mono text-[11px] text-[var(--text-secondary)]">
-              {repos.length} {t.projects.reposWord} ↗
+              {totalCount} {t.projects.reposWord} ↗
             </p>
           </div>
         </a>
@@ -89,8 +93,8 @@ const languages = aggregateRepoLanguages(repos);
 
     <!-- Search & Language Filter Controls -->
     {
-      repos.length > 0 && (
-        <div class="mb-8 space-y-4">
+      totalCount > 0 && (
+        <div class="mb-10 space-y-4">
           <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
             <div class="relative flex-1 max-w-lg">
               <input
@@ -114,9 +118,9 @@ const languages = aggregateRepoLanguages(repos);
             <p class="font-mono text-xs text-[var(--text-secondary)]">
               {t.projects.showingCount}{' '}
               <strong id="visible-count" class="text-[var(--text-primary)]">
-                {repos.length}
+                {totalCount}
               </strong>{' '}
-              {t.projects.ofCount} {repos.length} {t.projects.reposWord}
+              {t.projects.ofCount} {totalCount} {t.projects.reposWord}
             </p>
           </div>
 
@@ -128,7 +132,7 @@ const languages = aggregateRepoLanguages(repos);
                 data-lang-filter="all"
                 class="px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider bg-[var(--accent-blue)] text-white brutal-btn cursor-pointer"
               >
-                {t.projects.allLanguages} ({repos.length})
+                {t.projects.allLanguages} ({totalCount})
               </button>
               {languages.map((item) => (
                 <button
@@ -150,15 +154,53 @@ const languages = aggregateRepoLanguages(repos);
       )
     }
 
-    <!-- Projects Grid -->
     {
-      repos.length > 0 ? (
-        <>
-          <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {repos.map((repo, index) => (
-              <ProjectCard repo={repo} index={index} lang={lang} />
-            ))}
-          </div>
+      totalCount > 0 ? (
+        <div class="space-y-12">
+          <!-- PART 1: PERSONAL REPOSITORIES -->
+          {repos.length > 0 && (
+            <div id="personal-section">
+              <div class="flex items-center justify-between gap-3 pb-3 mb-5 brutal-border-b">
+                <h2 class="font-display font-bold text-xl sm:text-2xl uppercase tracking-tight">
+                  {t.projects.personalSectionLabel}
+                </h2>
+                <span class="px-2.5 py-1 bg-[var(--bg-surface)] font-mono text-xs font-bold brutal-border">
+                  <span id="personal-count">{repos.length}</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {repos.map((repo, index) => (
+                  <ProjectCard repo={repo} index={index} lang={lang} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <!-- PART 2: COLLABORATION REPOSITORIES -->
+          {collabRepos.length > 0 && (
+            <div id="collab-section">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-5 brutal-border-b">
+                <div>
+                  <h2 class="font-display font-bold text-xl sm:text-2xl uppercase tracking-tight">
+                    {t.projects.collabSectionTitle}
+                  </h2>
+                  <p class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
+                    {t.projects.collabSubtitle}
+                  </p>
+                </div>
+                <span class="px-2.5 py-1 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold brutal-border">
+                  <span id="collab-count">{collabRepos.length}</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {collabRepos.map((repo, index) => (
+                  <ProjectCard repo={repo} index={index} lang={lang} />
+                ))}
+              </div>
+            </div>
+          )}
 
           <!-- Empty filter result -->
           <div id="no-match-box" class="hidden brutal-card p-10 text-center mt-6">
@@ -171,7 +213,7 @@ const languages = aggregateRepoLanguages(repos);
               {t.projects.resetFilter}
             </button>
           </div>
-        </>
+        </div>
       ) : (
         <div class="brutal-card p-10 text-center">
           <p class="font-display font-bold text-xl mb-2">{t.projects.emptyStateTitle}</p>
@@ -192,13 +234,17 @@ const languages = aggregateRepoLanguages(repos);
     }
   </section>
 
-  <!-- Client-side instant search & language filtering -->
+  <!-- Client-side instant search & language filtering across both sections -->
   <script is:inline>
     (() => {
       const searchInput = document.getElementById('repo-search');
       const filterButtons = document.querySelectorAll('[data-lang-filter]');
       const cards = document.querySelectorAll('[data-project-card]');
       const countEl = document.getElementById('visible-count');
+      const personalSection = document.getElementById('personal-section');
+      const collabSection = document.getElementById('collab-section');
+      const personalCountEl = document.getElementById('personal-count');
+      const collabCountEl = document.getElementById('collab-count');
       const noMatchBox = document.getElementById('no-match-box');
       const resetBtn = document.getElementById('reset-filter-btn');
 
@@ -208,26 +254,43 @@ const languages = aggregateRepoLanguages(repos);
       let query = '';
 
       const applyFilters = () => {
-        let visible = 0;
+        let visibleTotal = 0;
+        let visiblePersonal = 0;
+        let visibleCollab = 0;
         const q = query.trim().toLowerCase();
 
         cards.forEach((card) => {
           const name = card.getAttribute('data-name') || '';
+          const owner = card.getAttribute('data-owner') || '';
           const desc = card.getAttribute('data-desc') || '';
           const lang = card.getAttribute('data-language') || '';
           const topics = card.getAttribute('data-topics') || '';
+          const category = card.getAttribute('data-category') || 'personal';
 
           const matchesLang = activeLang === 'all' || lang === activeLang;
           const matchesQuery =
-            !q || name.includes(q) || desc.includes(q) || topics.includes(q) || lang.includes(q);
+            !q ||
+            name.includes(q) ||
+            owner.includes(q) ||
+            desc.includes(q) ||
+            topics.includes(q) ||
+            lang.includes(q);
 
           const show = matchesLang && matchesQuery;
           card.classList.toggle('hidden', !show);
-          if (show) visible++;
+          if (show) {
+            visibleTotal++;
+            if (category === 'collab') visibleCollab++;
+            else visiblePersonal++;
+          }
         });
 
-        if (countEl) countEl.textContent = String(visible);
-        if (noMatchBox) noMatchBox.classList.toggle('hidden', visible > 0);
+        if (countEl) countEl.textContent = String(visibleTotal);
+        if (personalCountEl) personalCountEl.textContent = String(visiblePersonal);
+        if (collabCountEl) collabCountEl.textContent = String(visibleCollab);
+        if (personalSection) personalSection.classList.toggle('hidden', visiblePersonal === 0);
+        if (collabSection) collabSection.classList.toggle('hidden', visibleCollab === 0);
+        if (noMatchBox) noMatchBox.classList.toggle('hidden', visibleTotal > 0);
       };
 
       const setActiveButton = (selected) => {

@@ -1,8 +1,17 @@
 import { marked } from 'marked';
 import { SITE_CONFIG, type Lang } from '../i18n/translations';
+import {
+  COLLABORATION_REPOS,
+  findCollaborationConfig,
+  type CollaborationRepoConfig,
+} from '../config/collaborations';
 
 export const GITHUB_USERNAME = SITE_CONFIG.githubUsername;
 const GITHUB_API_BASE = 'https://api.github.com';
+
+/** Vercel Edge Cache header: 2 minutes fresh, 1 minute stale-while-revalidate */
+export const EDGE_CACHE_HEADER =
+  'public, max-age=0, s-maxage=120, stale-while-revalidate=60';
 
 export interface GitHubProfile {
   login: string;
@@ -17,6 +26,12 @@ export interface GitHubProfile {
   following: number;
   created_at: string;
   isFallback?: boolean;
+}
+
+export interface GitHubRepoOwner {
+  login: string;
+  avatar_url: string;
+  html_url: string;
 }
 
 export interface GitHubRepo {
@@ -39,11 +54,15 @@ export interface GitHubRepo {
   topics: string[];
   default_branch: string;
   archived: boolean;
+  owner: GitHubRepoOwner;
   license: {
     key: string;
     name: string;
     spdx_id: string;
   } | null;
+  /** Present when loaded from COLLABORATION_REPOS */
+  isCollaboration?: boolean;
+  collabRole?: CollaborationRepoConfig['role'];
 }
 
 export interface GitHubContentItem {
@@ -52,6 +71,13 @@ export interface GitHubContentItem {
   type: 'file' | 'dir' | 'symlink' | 'submodule';
   size: number;
   html_url: string;
+}
+
+export interface GitHubContributor {
+  login: string;
+  avatar_url: string;
+  html_url: string;
+  contributions: number;
 }
 
 export interface LanguageStat {
@@ -66,6 +92,9 @@ export interface RepoDetailBundle {
   languages: LanguageStat[];
   readmeHtml: string | null;
   files: GitHubContentItem[];
+  contributors: GitHubContributor[];
+  isCollaboration: boolean;
+  collabRole?: CollaborationRepoConfig['role'];
   rateLimited: boolean;
 }
 
@@ -97,16 +126,32 @@ export function getLanguageColor(language: string | null | undefined): string {
   return LANGUAGE_COLORS[language] ?? '#0038FF';
 }
 
-// Lightweight in-memory TTL cache to reduce redundant GitHub API calls within the same server runtime
+export function getProjectDetailPath(
+  lang: Lang,
+  repo: Pick<GitHubRepo, 'name' | 'owner' | 'isCollaboration'>
+): string {
+  const ownerLogin = repo.owner?.login || GITHUB_USERNAME;
+  const isPersonal =
+    !repo.isCollaboration &&
+    ownerLogin.toLowerCase() === GITHUB_USERNAME.toLowerCase();
+
+  if (isPersonal) {
+    return `/${lang}/projects/${encodeURIComponent(repo.name)}`;
+  }
+  return `/${lang}/projects/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repo.name)}`;
+}
+
+// Lightweight in-memory TTL cache (disabled in local dev for instant GitHub updates; 60s in production)
 interface CacheEntry<T> {
   data: T;
   expiresAt: number;
 }
 
 const MEMORY_CACHE = new Map<string, CacheEntry<unknown>>();
-const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes
+const CACHE_TTL_MS = 1000 * 60; // 1 minute in production
 
 function getCached<T>(key: string): T | null {
+  if (import.meta.env.DEV) return null;
   const entry = MEMORY_CACHE.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
@@ -117,6 +162,7 @@ function getCached<T>(key: string): T | null {
 }
 
 function setCached<T>(key: string, data: T): void {
+  if (import.meta.env.DEV) return;
   MEMORY_CACHE.set(key, {
     data,
     expiresAt: Date.now() + CACHE_TTL_MS,
@@ -217,6 +263,47 @@ export async function getGitHubRepos(): Promise<{
   return { repos: sorted, rateLimited: false };
 }
 
+export async function getCollaborationRepos(): Promise<{
+  repos: GitHubRepo[];
+  rateLimited: boolean;
+}> {
+  if (COLLABORATION_REPOS.length === 0) {
+    return { repos: [], rateLimited: false };
+  }
+
+  const results = await Promise.all(
+    COLLABORATION_REPOS.map(async (item) => {
+      const safeOwner = encodeURIComponent(item.owner);
+      const safeRepo = encodeURIComponent(item.repo);
+      const res = await githubFetch<GitHubRepo>(
+        `/repos/${safeOwner}/${safeRepo}`,
+        `collab-repo:${item.owner}:${item.repo}`
+      );
+      return { item, res };
+    })
+  );
+
+  let rateLimited = false;
+  const repos: GitHubRepo[] = [];
+
+  for (const { item, res } of results) {
+    if (res.rateLimited) rateLimited = true;
+    if (res.data) {
+      repos.push({
+        ...res.data,
+        isCollaboration: true,
+        collabRole: item.role,
+      });
+    }
+  }
+
+  repos.sort(
+    (a, b) => new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime()
+  );
+
+  return { repos, rateLimited };
+}
+
 export function aggregateRepoLanguages(
   repos: GitHubRepo[]
 ): Array<{ name: string; count: number; percentage: number; color: string }> {
@@ -241,11 +328,12 @@ export function aggregateRepoLanguages(
 
 function rewriteRelativeUrls(
   html: string,
+  owner: string,
   repoName: string,
   defaultBranch: string
 ): string {
-  const rawBase = `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/${encodeURIComponent(defaultBranch)}/`;
-  const blobBase = `https://github.com/${GITHUB_USERNAME}/${encodeURIComponent(repoName)}/blob/${encodeURIComponent(defaultBranch)}/`;
+  const rawBase = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/${encodeURIComponent(defaultBranch)}/`;
+  const blobBase = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/blob/${encodeURIComponent(defaultBranch)}/`;
 
   // Rewrite relative <img src="...">
   let output = html.replace(
@@ -277,7 +365,7 @@ function rewriteRelativeUrls(
     '<a target="_blank" rel="noopener noreferrer" '
   );
 
-  // Strip potentially unsafe script/iframe tags and inline event handlers
+  // Strip potentially unsafe script tags and inline event handlers
   output = output
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/\son\w+=(["']).*?\1/gi, '');
@@ -294,6 +382,7 @@ function decodeBase64Utf8(base64: string): string {
 
 export async function renderReadmeMarkdown(
   base64Content: string,
+  owner: string,
   repoName: string,
   defaultBranch: string
 ): Promise<string> {
@@ -302,32 +391,59 @@ export async function renderReadmeMarkdown(
     gfm: true,
     breaks: false,
   });
-  return rewriteRelativeUrls(rawHtml, repoName, defaultBranch);
+  return rewriteRelativeUrls(rawHtml, owner, repoName, defaultBranch);
 }
 
 export async function getGitHubRepoDetail(
-  repoName: string
+  repoName: string,
+  owner: string = GITHUB_USERNAME
 ): Promise<RepoDetailBundle> {
-  const safeName = encodeURIComponent(repoName);
+  const isPersonalOwner = owner.toLowerCase() === GITHUB_USERNAME.toLowerCase();
+  const collabConfig = isPersonalOwner
+    ? undefined
+    : findCollaborationConfig(owner, repoName);
 
-  const [repoRes, langsRes, readmeRes, contentsRes] = await Promise.all([
-    githubFetch<GitHubRepo>(
-      `/repos/${GITHUB_USERNAME}/${safeName}`,
-      `repo:${GITHUB_USERNAME}:${repoName}`
-    ),
-    githubFetch<Record<string, number>>(
-      `/repos/${GITHUB_USERNAME}/${safeName}/languages`,
-      `langs:${GITHUB_USERNAME}:${repoName}`
-    ),
-    githubFetch<{ content: string; encoding: string }>(
-      `/repos/${GITHUB_USERNAME}/${safeName}/readme`,
-      `readme:${GITHUB_USERNAME}:${repoName}`
-    ),
-    githubFetch<GitHubContentItem[]>(
-      `/repos/${GITHUB_USERNAME}/${safeName}/contents`,
-      `contents:${GITHUB_USERNAME}:${repoName}`
-    ),
-  ]);
+  // Only allow personal repos or explicitly configured collaboration repos
+  if (!isPersonalOwner && !collabConfig) {
+    return {
+      repo: null,
+      languages: [],
+      readmeHtml: null,
+      files: [],
+      contributors: [],
+      isCollaboration: false,
+      rateLimited: false,
+    };
+  }
+
+  const resolvedOwner = collabConfig ? collabConfig.owner : GITHUB_USERNAME;
+  const resolvedRepo = collabConfig ? collabConfig.repo : repoName;
+  const safeOwner = encodeURIComponent(resolvedOwner);
+  const safeName = encodeURIComponent(resolvedRepo);
+
+  const [repoRes, langsRes, readmeRes, contentsRes, contributorsRes] =
+    await Promise.all([
+      githubFetch<GitHubRepo>(
+        `/repos/${safeOwner}/${safeName}`,
+        `repo:${resolvedOwner}:${resolvedRepo}`
+      ),
+      githubFetch<Record<string, number>>(
+        `/repos/${safeOwner}/${safeName}/languages`,
+        `langs:${resolvedOwner}:${resolvedRepo}`
+      ),
+      githubFetch<{ content: string; encoding: string }>(
+        `/repos/${safeOwner}/${safeName}/readme`,
+        `readme:${resolvedOwner}:${resolvedRepo}`
+      ),
+      githubFetch<GitHubContentItem[]>(
+        `/repos/${safeOwner}/${safeName}/contents`,
+        `contents:${resolvedOwner}:${resolvedRepo}`
+      ),
+      githubFetch<GitHubContributor[]>(
+        `/repos/${safeOwner}/${safeName}/contributors?per_page=10`,
+        `contributors:${resolvedOwner}:${resolvedRepo}`
+      ),
+    ]);
 
   if (!repoRes.data) {
     return {
@@ -335,11 +451,18 @@ export async function getGitHubRepoDetail(
       languages: [],
       readmeHtml: null,
       files: [],
+      contributors: [],
+      isCollaboration: Boolean(collabConfig),
+      collabRole: collabConfig?.role,
       rateLimited: repoRes.rateLimited,
     };
   }
 
-  const repo = repoRes.data;
+  const repo: GitHubRepo = {
+    ...repoRes.data,
+    isCollaboration: Boolean(collabConfig),
+    collabRole: collabConfig?.role,
+  };
 
   // Calculate language breakdown percentages
   const languages: LanguageStat[] = [];
@@ -358,11 +481,12 @@ export async function getGitHubRepoDetail(
     }
   }
 
-  // Render README Markdown
+  // Render README Markdown with owner-aware relative URL rewriting
   let readmeHtml: string | null = null;
   if (readmeRes.data?.content) {
     readmeHtml = await renderReadmeMarkdown(
       readmeRes.data.content,
+      resolvedOwner,
       repo.name,
       repo.default_branch || 'main'
     );
@@ -379,11 +503,18 @@ export async function getGitHubRepoDetail(
       })
     : [];
 
+  const contributors = Array.isArray(contributorsRes.data)
+    ? contributorsRes.data
+    : [];
+
   return {
     repo,
     languages,
     readmeHtml,
     files,
+    contributors,
+    isCollaboration: Boolean(collabConfig),
+    collabRole: collabConfig?.role,
     rateLimited: false,
   };
 }

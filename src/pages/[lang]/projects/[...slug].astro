@@ -7,47 +7,70 @@ import {
   type Lang,
 } from '../../../i18n/translations';
 import {
+  EDGE_CACHE_HEADER,
   formatRepoDate,
   formatRepoDisplayName,
   formatRepoSize,
   getGitHubProfile,
   getGitHubRepoDetail,
   getLanguageColor,
+  GITHUB_USERNAME,
 } from '../../../lib/github';
 
 const rawLang = Astro.params.lang;
-const repoParam = Astro.params.repo;
+const rawSlug = Astro.params.slug;
 
 if (!isValidLang(rawLang)) {
-  return Astro.redirect(`/id/projects/${encodeURIComponent(repoParam ?? '')}`, 302);
+  return Astro.redirect(`/id/projects/${rawSlug ?? ''}`, 302);
 }
-if (!repoParam) {
+if (!rawSlug) {
   return Astro.redirect(`/${rawLang}/projects`, 302);
 }
 
 const lang: Lang = rawLang;
 const t = getTranslations(lang);
 
+// Support both:
+//   /[lang]/projects/<repo>             -> personal repo (@efanmenuliskode)
+//   /[lang]/projects/<owner>/<repo>     -> configured collaboration repo
+const segments = rawSlug.split('/').filter(Boolean);
+let targetOwner = GITHUB_USERNAME;
+let targetRepo = '';
+
+if (segments.length === 1) {
+  targetRepo = segments[0];
+} else if (segments.length === 2) {
+  targetOwner = segments[0];
+  targetRepo = segments[1];
+}
+
 const [detail, profile] = await Promise.all([
-  getGitHubRepoDetail(repoParam),
+  targetRepo
+    ? getGitHubRepoDetail(targetRepo, targetOwner)
+    : Promise.resolve({
+        repo: null,
+        languages: [],
+        readmeHtml: null,
+        files: [],
+        contributors: [],
+        isCollaboration: false,
+        rateLimited: false,
+      }),
   getGitHubProfile(),
 ]);
 
 if (!detail.repo) {
   Astro.response.status = 404;
 } else {
-  Astro.response.headers.set(
-    'Cache-Control',
-    'public, s-maxage=3600, stale-while-revalidate=86400'
-  );
+  // Cache SSR response on Vercel Edge for 2 minutes
+  Astro.response.headers.set('Cache-Control', EDGE_CACHE_HEADER);
 }
 
 const repo = detail.repo;
 const pageTitle = repo
   ? `${formatRepoDisplayName(repo.name)} — ${t.meta.projectDetailSuffix}`
   : `${t.projectDetail.notFoundTitle} — ${SITE_CONFIG.shortName}`;
-const pageDesc =
-  repo?.description || t.projects.noDescription;
+const pageDesc = repo?.description || t.projects.noDescription;
 
 const demoUrl =
   repo?.homepage && repo.homepage.trim().length > 0
@@ -55,6 +78,15 @@ const demoUrl =
       ? repo.homepage.trim()
       : `https://${repo.homepage.trim()}`
     : null;
+
+const roleLabel = detail.collabRole?.[lang] || t.projects.collabContributor;
+const displayOwnerAvatar = repo?.owner?.avatar_url || profile.avatar_url;
+const displayOwnerLogin = repo?.owner?.login || profile.login;
+const displayOwnerUrl = repo?.owner?.html_url || profile.html_url;
+const displayOwnerName =
+  displayOwnerLogin.toLowerCase() === GITHUB_USERNAME.toLowerCase()
+    ? profile.name || SITE_CONFIG.fullName
+    : `@${displayOwnerLogin}`;
 ---
 
 <Layout
@@ -83,7 +115,9 @@ const demoUrl =
           {t.projects.sectionTitle}
         </a>
         <span>/</span>
-        <span class="text-[var(--text-primary)] font-bold">{repo?.name ?? repoParam}</span>
+        <span class="text-[var(--text-primary)] font-bold">
+          {repo ? (detail.isCollaboration ? repo.full_name : repo.name) : rawSlug}
+        </span>
       </div>
     </div>
 
@@ -124,6 +158,12 @@ const demoUrl =
             <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
+                  {detail.isCollaboration && (
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold uppercase brutal-border">
+                      <span class="w-2 h-2 bg-[#CCFF00] inline-block"></span>
+                      {t.projects.collabBadge} · {roleLabel}
+                    </span>
+                  )}
                   {repo.language && (
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--bg-surface)] font-mono text-xs font-bold brutal-border">
                       <span
@@ -136,7 +176,7 @@ const demoUrl =
                   <span class="px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold brutal-border">
                     {repo.default_branch}
                   </span>
-                  {repo.fork && (
+                  {repo.fork && !detail.isCollaboration && (
                     <span class="px-2.5 py-1 bg-[var(--bg-muted)] text-[var(--text-secondary)] font-mono text-xs font-bold brutal-border">
                       {t.projects.forkBadge}
                     </span>
@@ -150,9 +190,11 @@ const demoUrl =
                   {repo.full_name}
                 </p>
 
-                <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-3xl">
-                  {repo.description || t.projects.noDescription}
-                </p>
+                {repo.description && (
+                  <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-3xl">
+                    {repo.description}
+                  </p>
+                )}
 
                 {repo.topics && repo.topics.length > 0 && (
                   <div class="flex flex-wrap gap-2 mt-5">
@@ -259,7 +301,7 @@ const demoUrl =
               </div>
             </div>
 
-            <!-- Right 4 Cols: Languages, File Tree, Metadata -->
+            <!-- Right 4 Cols: Languages, Contributors, File Tree, Metadata -->
             <aside class="lg:col-span-4 space-y-6">
               <!-- Language Breakdown Widget -->
               <div class="brutal-card overflow-hidden">
@@ -306,6 +348,57 @@ const demoUrl =
                   )}
                 </div>
               </div>
+
+              <!-- Contributors Widget (shown especially for collaborative repos or multi-contributor repos) -->
+              {detail.contributors.length > 0 && (detail.isCollaboration || detail.contributors.length > 1) && (
+                <div class="brutal-card overflow-hidden">
+                  <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--accent-blue)] text-white brutal-border-b">
+                    <span class="font-mono text-xs font-bold tracking-wider">
+                      {t.projects.contributorsTitle}
+                    </span>
+                    <span class="font-mono text-xs font-bold">
+                      {detail.contributors.length}
+                    </span>
+                  </div>
+
+                  <div class="divide-y divide-[var(--border-subtle)]">
+                    {detail.contributors.map((person) => {
+                      const isMe =
+                        person.login.toLowerCase() === GITHUB_USERNAME.toLowerCase();
+                      return (
+                        <a
+                          href={person.html_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="flex items-center justify-between gap-2.5 px-4 py-2.5 hover:bg-[var(--bg-muted)] transition-colors"
+                        >
+                          <span class="inline-flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={person.avatar_url}
+                              alt={`@${person.login}`}
+                              width="28"
+                              height="28"
+                              class="w-7 h-7 object-cover brutal-border shrink-0"
+                              loading="lazy"
+                            />
+                            <span class="font-mono text-xs font-bold truncate">
+                              @{person.login}
+                            </span>
+                            {isMe && (
+                              <span class="px-1.5 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-[9px] font-bold uppercase brutal-border shrink-0">
+                                ME
+                              </span>
+                            )}
+                          </span>
+                          <span class="font-mono text-[11px] text-[var(--text-secondary)] shrink-0">
+                            {person.contributions} {t.projects.commitsWord}
+                          </span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <!-- Root File Tree Widget -->
               <div class="brutal-card overflow-hidden">
@@ -374,28 +467,33 @@ const demoUrl =
                 </dl>
 
                 <!-- Owner GitHub Mini Card -->
-                <a
-                  href={profile.html_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex items-center gap-3 p-3 bg-[var(--bg-page)] brutal-border hover:bg-[#CCFF00] hover:text-[#111111] transition-colors"
-                >
-                  <img
-                    src={profile.avatar_url}
-                    alt={`@${profile.login}`}
-                    width="36"
-                    height="36"
-                    class="w-9 h-9 object-cover brutal-border shrink-0"
-                  />
-                  <div class="min-w-0">
-                    <p class="font-display font-bold text-xs truncate">
-                      {profile.name || SITE_CONFIG.fullName}
-                    </p>
-                    <p class="font-mono text-[11px] opacity-75 truncate">
-                      @{profile.login} ↗
-                    </p>
-                  </div>
-                </a>
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-2">
+                    {t.projects.repoOwnerTitle}
+                  </p>
+                  <a
+                    href={displayOwnerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-3 p-3 bg-[var(--bg-page)] brutal-border hover:bg-[#CCFF00] hover:text-[#111111] transition-colors"
+                  >
+                    <img
+                      src={displayOwnerAvatar}
+                      alt={`@${displayOwnerLogin}`}
+                      width="36"
+                      height="36"
+                      class="w-9 h-9 object-cover brutal-border shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-display font-bold text-xs truncate">
+                        {displayOwnerName}
+                      </p>
+                      <p class="font-mono text-[11px] opacity-75 truncate">
+                        @{displayOwnerLogin} ↗
+                      </p>
+                    </div>
+                  </a>
+                </div>
               </div>
             </aside>
           </div>

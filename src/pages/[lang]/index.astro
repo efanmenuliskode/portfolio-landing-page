@@ -10,6 +10,8 @@ import {
 } from '../../i18n/translations';
 import {
   aggregateRepoLanguages,
+  EDGE_CACHE_HEADER,
+  getCollaborationRepos,
   getGitHubProfile,
   getGitHubRepos,
 } from '../../lib/github';
@@ -21,20 +23,20 @@ if (!isValidLang(rawLang)) {
 const lang: Lang = rawLang;
 const t = getTranslations(lang);
 
-// Cache SSR response on Vercel Edge for 1 hour (revalidate smoothly in background)
-Astro.response.headers.set(
-  'Cache-Control',
-  'public, s-maxage=3600, stale-while-revalidate=86400'
-);
+// Cache SSR response on Vercel Edge for 2 minutes
+Astro.response.headers.set('Cache-Control', EDGE_CACHE_HEADER);
 
-const [profile, { repos, rateLimited }] = await Promise.all([
-  getGitHubProfile(),
-  getGitHubRepos(),
-]);
+const [profile, { repos, rateLimited }, { repos: collabRepos }] =
+  await Promise.all([
+    getGitHubProfile(),
+    getGitHubRepos(),
+    getCollaborationRepos(),
+  ]);
 
 const featuredRepos = repos.slice(0, 6);
-const repoLanguages = aggregateRepoLanguages(repos);
+const repoLanguages = aggregateRepoLanguages([...repos, ...collabRepos]);
 const totalReposCount = profile.public_repos > 0 ? profile.public_repos : repos.length;
+const totalAllProjectsCount = repos.length + collabRepos.length;
 ---
 
 <Layout
@@ -503,7 +505,7 @@ const totalReposCount = profile.public_repos > 0 ? profile.public_repos : repos.
         href={`/${lang}/projects`}
         class="inline-flex items-center gap-2 px-5 py-3 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-wider uppercase brutal-btn self-start md:self-auto"
       >
-        <span>{t.projects.viewAll} ({repos.length})</span>
+        <span>{t.projects.viewAll} ({totalAllProjectsCount})</span>
         <span aria-hidden="true">↗</span>
       </a>
     </div>
@@ -608,6 +610,45 @@ const totalReposCount = profile.public_repos > 0 ? profile.public_repos : repos.
     }
   </section>
 
-  <!-- ==================== 04 / CONTACT SECTION ==================== -->
+  <!-- ==================== 04 / COLLABORATION PROJECTS SECTION ==================== -->
+  <section id="collaborations" class="py-14 sm:py-18 brutal-border-t">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div>
+        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+          <span>{t.projects.collabSectionNum}</span>
+          <span>{t.projects.collabSectionTitle}</span>
+        </div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight uppercase">
+          {t.projects.collabSectionTitle}
+        </h2>
+        <p class="text-sm sm:text-base text-[var(--text-secondary)] mt-2 max-w-2xl">
+          {t.projects.collabSubtitle}
+        </p>
+      </div>
+
+      <span class="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-wider uppercase brutal-border self-start md:self-auto">
+        <span class="w-2 h-2 bg-[#CCFF00] inline-block"></span>
+        <span>{collabRepos.length} {t.projects.reposWord}</span>
+      </span>
+    </div>
+
+    {
+      collabRepos.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {collabRepos.map((repo, index) => (
+            <ProjectCard repo={repo} index={index} lang={lang} />
+          ))}
+        </div>
+      ) : (
+        <div class="brutal-card p-8 text-center">
+          <p class="font-mono text-sm text-[var(--text-secondary)]">
+            {t.projects.collabEmpty}
+          </p>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- ==================== 05 / CONTACT SECTION ==================== -->
   <ContactSection lang={lang} />
 </Layout>

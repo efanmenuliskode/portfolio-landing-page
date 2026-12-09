@@ -3,6 +3,7 @@ import {
   formatRepoDate,
   formatRepoDisplayName,
   getLanguageColor,
+  getProjectDetailPath,
   type GitHubRepo,
 } from '../lib/github';
 import { getTranslations, type Lang } from '../i18n/translations';
@@ -17,28 +18,39 @@ const { repo, index, lang } = Astro.props;
 const t = getTranslations(lang);
 const numLabel = String(index + 1).padStart(2, '0');
 const langColor = getLanguageColor(repo.language);
-const detailHref = `/${lang}/projects/${encodeURIComponent(repo.name)}`;
+const detailHref = getProjectDetailPath(lang, repo);
+const isCollab = Boolean(repo.isCollaboration);
+const roleLabel = repo.collabRole?.[lang] || t.projects.collabContributor;
 ---
 
 <article
   data-project-card
+  data-category={isCollab ? 'collab' : 'personal'}
   data-name={repo.name.toLowerCase()}
+  data-owner={(repo.owner?.login || '').toLowerCase()}
   data-desc={(repo.description || '').toLowerCase()}
   data-language={(repo.language || '').toLowerCase()}
   data-topics={(repo.topics || []).join(' ').toLowerCase()}
   class="group relative flex flex-col justify-between brutal-card brutal-card-hover p-5 sm:p-6 h-full"
 >
   <div>
-    <!-- Card Top Strip: Acid Lime Number Badge + Language / Fork -->
-    <div class="flex items-start justify-between gap-3 mb-4">
-      <div class="flex items-center gap-2">
+    <!-- Card Top Strip: Acid Lime Number Badge + Collab/Fork + Language -->
+    <div class="flex items-start justify-between gap-2.5 mb-4">
+      <div class="flex flex-wrap items-center gap-1.5">
         <span
           class="inline-flex items-center justify-center px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold brutal-border"
         >
           {numLabel}
         </span>
         {
-          repo.fork && (
+          isCollab && (
+            <span class="inline-flex items-center px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-blue)] text-white brutal-border">
+              {roleLabel}
+            </span>
+          )
+        }
+        {
+          repo.fork && !isCollab && (
             <span class="inline-flex items-center px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
               {t.projects.forkBadge}
             </span>
@@ -48,7 +60,7 @@ const detailHref = `/${lang}/projects/${encodeURIComponent(repo.name)}`;
 
       {
         repo.language && (
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-medium bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)] shrink-0">
             <span
               class="w-2 h-2 rounded-full shrink-0"
               style={`background-color: ${langColor};`}
@@ -60,17 +72,35 @@ const detailHref = `/${lang}/projects/${encodeURIComponent(repo.name)}`;
     </div>
 
     <!-- Repo Title -->
-    <h3 class="font-display font-bold text-lg sm:text-xl leading-snug tracking-tight mb-2 group-hover:text-[var(--accent-text)] transition-colors">
+    <h3 class="font-display font-bold text-lg sm:text-xl leading-snug tracking-tight mb-2 group-hover:text-[var(--accent-text)] transition-colors break-words">
       <a href={detailHref} class="focus:outline-none">
         <span class="absolute inset-0 z-10" aria-hidden="true"></span>
         {formatRepoDisplayName(repo.name)}
       </a>
     </h3>
 
-    <!-- Raw slug subtitle -->
-    <p class="font-mono text-[11px] text-[var(--text-secondary)] mb-3 truncate">
-      /{repo.name}
-    </p>
+    <!-- Raw slug / Owner badge -->
+    {
+      isCollab && repo.owner ? (
+        <div class="flex items-center gap-2 mb-3">
+          <img
+            src={repo.owner.avatar_url}
+            alt={`@${repo.owner.login}`}
+            width="18"
+            height="18"
+            class="w-4.5 h-4.5 object-cover border border-[var(--border-strong)] shrink-0"
+            loading="lazy"
+          />
+          <p class="font-mono text-[11px] text-[var(--text-secondary)] truncate">
+            {repo.full_name}
+          </p>
+        </div>
+      ) : (
+        <p class="font-mono text-[11px] text-[var(--text-secondary)] mb-3 truncate">
+          /{repo.name}
+        </p>
+      )
+    }
 
     <!-- Description -->
     <p class="text-sm leading-relaxed text-[var(--text-secondary)] line-clamp-3 mb-4">

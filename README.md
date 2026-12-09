@@ -9,7 +9,8 @@ Personal Data Science portfolio built with **Astro 5**, **Tailwind CSS v4**, **T
 - **Live GitHub API Integration (`@efanmenuliskode`)**:
   - Automatic GitHub profile card with GitHub avatar & live counters
   - Filterable & searchable repository archive (`/[lang]/projects`)
-  - Dedicated detail page per repository (`/[lang]/projects/[repo]`) with full rendered `README.md`, language breakdown bar, root file tree, and metadata
+  - Dedicated **Collaboration Projects** section (configurable in `src/config/collaborations.ts`)
+  - Dedicated detail page per repository (`/[lang]/projects/[repo]` and `/[lang]/projects/[owner]/[repo]`) with full rendered `README.md`, language breakdown bar, contributors list, root file tree, and metadata
 - **Direct Redirect Contacts**: Email (`mailto:` + copy), Instagram, and GitHub
 
 ## Local Development

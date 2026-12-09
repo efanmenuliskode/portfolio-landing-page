@@ -149,6 +149,18 @@ export const translations = {
       reposWord: 'repositori',
       noMatch: 'Tidak ada repositori yang cocok dengan pencarian/filter Anda.',
       resetFilter: 'Reset Filter',
+      personalSectionLabel: 'REPOSITORI PRIBADI (@efanmenuliskode)',
+      collabSectionNum: '04 /',
+      collabSectionTitle: 'PROYEK KOLABORASI',
+      collabSubtitle:
+        'Repositori tim dan proyek kolaboratif di GitHub tempat saya berperan sebagai kontributor.',
+      collabBadge: 'KOLABORASI',
+      collabContributor: 'KONTRIBUTOR',
+      collabOwnerPrefix: 'Repo milik',
+      collabEmpty: 'Belum ada repositori kolaborasi yang dapat dimuat saat ini.',
+      contributorsTitle: 'KONTRIBUTOR',
+      repoOwnerTitle: 'PEMILIK REPO',
+      commitsWord: 'kontribusi',
     },
     projectDetail: {
       backToProjects: 'KEMBALI KE PROYEK',
@@ -177,7 +189,7 @@ export const translations = {
       metadataTitle: 'METADATA REPO',
     },
     contact: {
-      sectionNum: '04 /',
+      sectionNum: '05 /',
       sectionTitle: 'MARI TERHUBUNG',
       headline: 'TERBUKA UNTUK DISKUSI DATA, KOLABORASI & PROYEK.',
       subtitle:
@@ -323,6 +335,18 @@ export const translations = {
       reposWord: 'repositories',
       noMatch: 'No repositories match your current search or language filter.',
       resetFilter: 'Reset Filter',
+      personalSectionLabel: 'PERSONAL REPOSITORIES (@efanmenuliskode)',
+      collabSectionNum: '04 /',
+      collabSectionTitle: 'COLLABORATION PROJECTS',
+      collabSubtitle:
+        'Team and collaborative GitHub repositories where I contribute alongside other builders.',
+      collabBadge: 'COLLABORATION',
+      collabContributor: 'CONTRIBUTOR',
+      collabOwnerPrefix: 'Hosted by',
+      collabEmpty: 'No collaboration repositories could be loaded right now.',
+      contributorsTitle: 'CONTRIBUTORS',
+      repoOwnerTitle: 'REPO OWNER',
+      commitsWord: 'commits',
     },
     projectDetail: {
       backToProjects: 'BACK TO PROJECTS',
@@ -351,7 +375,7 @@ export const translations = {
       metadataTitle: 'REPO METADATA',
     },
     contact: {
-      sectionNum: '04 /',
+      sectionNum: '05 /',
       sectionTitle: "LET'S CONNECT",
       headline: 'OPEN FOR DATA DISCUSSIONS, COLLABORATION & PROJECTS.',
       subtitle:
