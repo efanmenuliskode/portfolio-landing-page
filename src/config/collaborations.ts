@@ -30,16 +30,6 @@ export const COLLABORATION_REPOS: CollaborationRepoConfig[] = [
     fallbackLanguage: 'Python',
     fallbackBranch: 'main',
   },
-  {
-    owner: 'fhhmiii',
-    repo: 'FP-PSDA',
-    role: {
-      id: 'Kontributor',
-      en: 'Contributor',
-    },
-    fallbackLanguage: 'TypeScript',
-    fallbackBranch: 'main',
-  },
 ];
 
 export function findCollaborationConfig(
