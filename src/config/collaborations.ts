@@ -24,6 +24,14 @@ export const COLLABORATION_REPOS: CollaborationRepoConfig[] = [
       en: 'Contributor',
     },
   },
+  {
+  owner: 'fhhmiii',
+  repo: 'FP-PSDA',
+  role: {
+    id: 'Kontributor',
+    en: 'Contributor',
+  },
+}
 ];
 
 export function findCollaborationConfig(
