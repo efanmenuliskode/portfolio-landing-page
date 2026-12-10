@@ -21,10 +21,14 @@ const langColor = getLanguageColor(repo.language);
 const detailHref = getProjectDetailPath(lang, repo);
 const isCollab = Boolean(repo.isCollaboration);
 const roleLabel = repo.collabRole?.[lang] || t.projects.collabContributor;
+const colIndex = index % 3;
+const revealDelay = colIndex * 60;
 ---
 
 <article
   data-project-card
+  data-reveal
+  style={`--reveal-delay: ${revealDelay}ms;`}
   data-category={isCollab ? 'collab' : 'personal'}
   data-name={repo.name.toLowerCase()}
   data-owner={(repo.owner?.login || '').toLowerCase()}

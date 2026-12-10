@@ -60,16 +60,48 @@ html {
   font-family: var(--font-sans);
 }
 
+/* Prevent native smooth scroll from fighting the rAF inertial scroll engine */
+html.smooth-scroll-active {
+  scroll-behavior: auto;
+}
+
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+section[id] {
+  scroll-margin-top: 4.5rem;
 }
 
 ::selection {
   background-color: #ccff00;
   color: #111111;
+}
+
+/* Active Navigation Indicator & Links */
+[data-nav-link].nav-link-active {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+[data-desktop-nav][data-indicator-ready="true"] [data-nav-link].nav-link-active,
+[data-desktop-nav][data-indicator-ready="true"] [data-nav-link].nav-link-active:hover {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+[data-mobile-nav-link].mobile-nav-active {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+[data-mobile-nav-link].mobile-nav-active:hover {
+  background-color: var(--accent-blue-hover);
+  color: #ffffff;
 }
 
 /* Neo-Brutalist Swiss Utility Classes */
@@ -104,13 +136,21 @@ body {
 .brutal-card {
   background-color: var(--bg-surface);
   border: 1.5px solid var(--border-strong);
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 160ms ease;
+  transition:
+    translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
+}
+
+.brutal-card-hover {
+  transition:
+    translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
 }
 
 .brutal-card-hover:hover {
-  transform: translate(-3px, -3px);
+  translate: -3px -3px;
   box-shadow: var(--shadow-hard);
 }
 
@@ -130,6 +170,112 @@ body {
 .brutal-btn:active {
   transform: translate(0, 0);
   box-shadow: none;
+}
+
+/* Rigid Directional Scroll Reveals & Contained Motion Primitives (Zero Stretch / Zero Skew) */
+[data-inner-parallax] {
+  will-change: transform;
+}
+
+html.motion-ready [data-reveal] {
+  opacity: 0;
+  translate: 0 24px;
+  transition:
+    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    translate 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
+}
+
+html.motion-ready [data-reveal="left"] {
+  translate: -20px 0;
+}
+
+html.motion-ready [data-reveal="right"] {
+  translate: 20px 0;
+}
+
+/* Re-armed off-screen state: snaps silently off-screen so re-entry glides cleanly without blank flashes */
+html.motion-ready [data-reveal].is-rearmed {
+  opacity: 0.28;
+  translate: 0 20px;
+  transition: none;
+}
+
+html.motion-ready [data-reveal].is-rearmed[data-reveal-dir="from-top"] {
+  translate: 0 -20px;
+}
+
+html.motion-ready [data-reveal].is-rearmed[data-reveal-dir="from-bottom"] {
+  translate: 0 20px;
+}
+
+html.motion-ready [data-reveal].is-revealed {
+  opacity: 1;
+  translate: 0 0;
+}
+
+html.motion-ready [data-reveal].is-revealed.is-settled {
+  transition:
+    translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease;
+}
+
+html.motion-ready [data-reveal].is-revealed.brutal-card-hover:hover {
+  translate: -3px -3px;
+}
+
+html.motion-ready [data-reveal] [data-bar-fill] {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1) var(--bar-delay, 100ms);
+}
+
+html.motion-ready [data-reveal].is-rearmed [data-bar-fill] {
+  transform: scaleX(0);
+  transition: none;
+}
+
+html.motion-ready [data-reveal].is-revealed [data-bar-fill] {
+  transform: scaleX(1);
+}
+
+@keyframes hero-brutal-enter {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.hero-enter {
+  animation: hero-brutal-enter 640ms cubic-bezier(0.16, 1, 0.3, 1) var(--hero-delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-enter {
+    animation: none;
+  }
+  html.motion-ready [data-reveal],
+  html.motion-ready [data-reveal="left"],
+  html.motion-ready [data-reveal="right"],
+  html.motion-ready [data-reveal].is-rearmed {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+  html.motion-ready [data-reveal] [data-bar-fill],
+  html.motion-ready [data-reveal].is-rearmed [data-bar-fill] {
+    transform: scaleX(1);
+    transition: none;
+  }
 }
 
 .bg-tech-dots {

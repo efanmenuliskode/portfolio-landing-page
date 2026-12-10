@@ -19,20 +19,24 @@ const altLang = getAlternateLang(lang);
 const altLangHref = switchPathLang(currentPath, altLang);
 
 const navLinks = [
-  { label: t.nav.home, href: `/${lang}`, active: activeNav === 'home' },
-  { label: t.nav.about, href: `/${lang}#about`, active: false },
-  { label: t.nav.skills, href: `/${lang}#skills`, active: false },
-  { label: t.nav.projects, href: `/${lang}/projects`, active: activeNav === 'projects' },
-  { label: t.nav.contact, href: `/${lang}#contact`, active: false },
-];
+  { key: 'home', label: t.nav.home, href: `/${lang}`, active: activeNav === 'home' },
+  { key: 'about', label: t.nav.about, href: `/${lang}#about`, active: false },
+  { key: 'skills', label: t.nav.skills, href: `/${lang}#skills`, active: false },
+  { key: 'projects', label: t.nav.projects, href: `/${lang}/projects`, active: activeNav === 'projects' },
+  { key: 'contact', label: t.nav.contact, href: `/${lang}#contact`, active: false },
+] as const;
 ---
 
-<header class="sticky top-0 z-50 w-full bg-[var(--bg-page)]/95 backdrop-blur-sm brutal-border-b">
+<header
+  data-site-header
+  class="sticky top-0 z-50 w-full bg-[var(--bg-page)]/95 backdrop-blur-sm brutal-border-b"
+>
   <div class="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-stretch justify-between h-16">
       <!-- Brand Identity -->
       <a
         href={`/${lang}`}
+        data-home-top-link
         class="flex items-center gap-3 pr-4 sm:pr-6 group focus:outline-none"
       >
         <span
@@ -51,17 +55,30 @@ const navLinks = [
       </a>
 
       <!-- Desktop Nav Links -->
-      <nav class="hidden lg:flex items-stretch brutal-border-l brutal-border-r" aria-label="Main navigation">
+      <nav
+        data-desktop-nav
+        data-active-nav-default={activeNav}
+        class="relative hidden lg:flex items-stretch brutal-border-l brutal-border-r overflow-hidden"
+        aria-label="Main navigation"
+      >
+        <!-- Sliding Active Cobalt Block -->
+        <span
+          data-nav-indicator
+          aria-hidden="true"
+          class="pointer-events-none absolute top-0 bottom-0 left-0 z-0 bg-[var(--accent-blue)] opacity-0 will-change-transform"
+        ></span>
         {
           navLinks.map((item, idx) => (
             <a
               href={item.href}
+              data-nav-link
+              data-nav-key={item.key}
+              data-nav-active={item.active ? 'true' : 'false'}
+              aria-current={item.active ? 'page' : undefined}
               class:list={[
-                'flex items-center px-4 font-mono text-xs font-medium tracking-wider transition-colors',
+                'relative z-10 flex items-center px-4 font-mono text-xs font-medium tracking-wider transition-colors duration-200 text-[var(--text-primary)] hover:bg-[var(--bg-muted)]',
                 idx < navLinks.length - 1 && 'brutal-border-r',
-                item.active
-                  ? 'bg-[var(--accent-blue)] text-white'
-                  : 'hover:bg-[var(--bg-muted)] text-[var(--text-primary)]',
+                item.active && 'nav-link-active',
               ]}
             >
               {item.label}
@@ -75,6 +92,7 @@ const navLinks = [
         <!-- Language Switcher -->
         <a
           href={altLangHref}
+          data-lang-switcher
           title={t.nav.switchLang}
           class="inline-flex items-center h-9 px-2.5 font-mono text-xs font-bold tracking-wider bg-[var(--bg-surface)] text-[var(--text-primary)] brutal-btn"
           aria-label={t.nav.switchLang}
@@ -126,6 +144,7 @@ const navLinks = [
         <!-- Acid Lime Connect CTA -->
         <a
           href={`/${lang}#contact`}
+          data-anchor-target="contact"
           class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-wider brutal-btn"
         >
           <span>{t.nav.connectCta}</span>
@@ -148,6 +167,18 @@ const navLinks = [
     </div>
   </div>
 
+  <!-- Kinetic Scroll Progress Telemetry Line -->
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-[-1.5px] h-[3px] overflow-hidden"
+    aria-hidden="true"
+  >
+    <div
+      data-scroll-progress
+      class="h-full w-full origin-left bg-[var(--accent-blue)] dark:bg-[#CCFF00] will-change-transform"
+      style="transform: scaleX(0);"
+    ></div>
+  </div>
+
   <!-- Mobile Drawer -->
   <div
     data-mobile-menu
@@ -158,11 +189,13 @@ const navLinks = [
         navLinks.map((item) => (
           <a
             href={item.href}
+            data-mobile-nav-link
+            data-nav-key={item.key}
+            data-nav-active={item.active ? 'true' : 'false'}
+            aria-current={item.active ? 'page' : undefined}
             class:list={[
-              'flex items-center justify-between px-3.5 py-2.5 font-mono text-xs font-bold tracking-wider brutal-border',
-              item.active
-                ? 'bg-[var(--accent-blue)] text-white'
-                : 'bg-[var(--bg-page)] text-[var(--text-primary)] hover:bg-[#CCFF00] hover:text-[#111111]',
+              'flex items-center justify-between px-3.5 py-2.5 font-mono text-xs font-bold tracking-wider brutal-border transition-colors duration-200 bg-[var(--bg-page)] text-[var(--text-primary)] hover:bg-[#CCFF00] hover:text-[#111111]',
+              item.active && 'mobile-nav-active',
             ]}
           >
             <span>{item.label}</span>

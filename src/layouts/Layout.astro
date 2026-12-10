@@ -42,7 +42,7 @@ const currentPath = Astro.url.pathname;
       rel="stylesheet"
     />
 
-    <!-- Zero-FOUC Theme Initialization -->
+    <!-- Zero-FOUC Theme & Motion Initialization -->
     <script is:inline>
       (() => {
         try {
@@ -50,6 +50,11 @@ const currentPath = Astro.url.pathname;
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const isDark = saved ? saved === 'dark' : prefersDark;
           document.documentElement.classList.toggle('dark', isDark);
+
+          const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!prefersReduced) {
+            document.documentElement.classList.add('motion-ready');
+          }
         } catch (_) {}
       })();
     </script>
@@ -125,6 +130,17 @@ const currentPath = Astro.url.pathname;
           });
         });
       })();
+    </script>
+
+    <!-- Smooth Inertial Scroll, Scroll-Spy Active Nav & Kinetic Motion Engine -->
+    <script>
+      import { initPortfolioMotion } from '../scripts/motion';
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => initPortfolioMotion(), { once: true });
+      } else {
+        initPortfolioMotion();
+      }
     </script>
   </body>
 </html>

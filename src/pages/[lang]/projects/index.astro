@@ -57,7 +57,7 @@ const totalCount = allRepos.length;
 
     <!-- Header & GitHub Badge -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 brutal-border-b mb-8">
-      <div class="lg:col-span-8">
+      <div class="lg:col-span-8 hero-enter" style="--hero-delay: 0ms;">
         <span class="inline-block px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-widest uppercase brutal-border mb-3">
           LIVE GITHUB API · @{SITE_CONFIG.githubUsername}
         </span>
@@ -69,7 +69,7 @@ const totalCount = allRepos.length;
         </p>
       </div>
 
-      <div class="lg:col-span-4 flex lg:justify-end">
+      <div class="lg:col-span-4 flex lg:justify-end hero-enter" style="--hero-delay: 100ms;">
         <a
           href={profile.html_url}
           target="_blank"

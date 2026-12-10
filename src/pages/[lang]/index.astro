@@ -55,7 +55,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
       <div class="lg:col-span-7 flex flex-col justify-between">
         <div>
           <!-- Top Tag Strip -->
-          <div class="flex flex-wrap items-center gap-2.5 mb-6">
+          <div class="flex flex-wrap items-center gap-2.5 mb-6 hero-enter" style="--hero-delay: 0ms;">
             <span
               class="inline-flex items-center gap-2 px-3 py-1 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-widest uppercase brutal-border"
             >
@@ -64,12 +64,12 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
             </span>
           </div>
 
-          <p class="font-mono text-xs sm:text-sm font-bold tracking-widest uppercase text-[var(--text-secondary)] mb-3">
+          <p class="font-mono text-xs sm:text-sm font-bold tracking-widest uppercase text-[var(--text-secondary)] mb-3 hero-enter" style="--hero-delay: 60ms;">
             {t.hero.eyebrow}
           </p>
 
           <!-- Giant Display Headline -->
-          <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-[4.25rem] leading-[0.98] tracking-tight uppercase mb-6">
+          <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-[4.25rem] leading-[0.98] tracking-tight uppercase mb-6 hero-enter" style="--hero-delay: 120ms;">
             <span class="block">{t.hero.headlineLine1}</span>
             <span class="block">{t.hero.headlineLine2}</span>
             <span class="inline-block relative text-[var(--accent-text)] mt-1">
@@ -81,12 +81,12 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
             </span>
           </h1>
 
-          <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl mb-8">
+          <p class="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl mb-8 hero-enter" style="--hero-delay: 190ms;">
             {t.hero.subtitle}
           </p>
 
           <!-- Primary CTA Buttons -->
-          <div class="flex flex-wrap items-center gap-3 mb-8">
+          <div class="flex flex-wrap items-center gap-3 mb-8 hero-enter" style="--hero-delay: 250ms;">
             <a
               href={`/${lang}/projects`}
               class="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[var(--accent-blue)] text-white font-mono text-xs sm:text-sm font-bold tracking-wider uppercase brutal-btn"
@@ -105,7 +105,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
         </div>
 
         <!-- Direct Quick Social Icon Strip (inspired by referen3) -->
-        <div class="pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4">
+        <div class="pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 hero-enter" style="--hero-delay: 320ms;">
           <div class="flex items-center gap-2.5">
             <a
               href={SITE_CONFIG.githubUrl}
@@ -165,8 +165,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
       </div>
 
       <!-- Right Column: Framed Local Profile Portrait (profilepicture.png) -->
-      <div class="lg:col-span-5 flex flex-col">
-        <div class="relative flex-1 bg-tech-dots brutal-border p-4 sm:p-5 bg-[var(--bg-surface)] brutal-shadow flex flex-col justify-between">
+      <div class="lg:col-span-5 flex flex-col hero-enter" style="--hero-delay: 140ms;">
+        <div
+          class="relative flex-1 bg-tech-dots brutal-border p-4 sm:p-5 bg-[var(--bg-surface)] brutal-shadow flex flex-col justify-between"
+        >
           <!-- Window Header Strip -->
           <div class="flex items-center justify-between pb-3 mb-3 brutal-border-b">
             <div class="flex items-center gap-1.5">
@@ -190,10 +192,12 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
               aria-hidden="true"
             ></div>
             <div
+              data-inner-parallax="-14"
               class="absolute -bottom-8 -left-8 w-44 h-44 rounded-full bg-[#CCFF00]/90 border-2 border-[#111111] pointer-events-none"
               aria-hidden="true"
             ></div>
             <div
+              data-inner-parallax="18"
               class="absolute top-12 right-5 font-display font-bold text-6xl leading-none tracking-tighter text-white/15 select-none pointer-events-none"
               aria-hidden="true"
             >
@@ -227,7 +231,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
 
   <!-- ==================== HIGH-CONTRAST STATS BANNER ==================== -->
   <section class="mb-14 sm:mb-16">
-    <div class="grid grid-cols-2 lg:grid-cols-4 brutal-border brutal-shadow overflow-hidden">
+    <div
+      data-reveal
+      class="grid grid-cols-2 lg:grid-cols-4 brutal-border brutal-shadow overflow-hidden"
+    >
       <div class="p-5 sm:p-6 bg-[var(--accent-blue)] text-white border-b-[1.5px] lg:border-b-0 border-r-[1.5px] border-[var(--border-strong)]">
         <p class="font-display font-bold text-3xl sm:text-4xl leading-none mb-1.5">
           {totalReposCount}
@@ -268,7 +275,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
 
   <!-- ==================== 01 / ABOUT SECTION ==================== -->
   <section id="about" class="py-14 sm:py-18 brutal-border-t">
-    <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-3">
+    <div
+      data-reveal
+      class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-3"
+    >
       <span>{t.about.sectionNum}</span>
       <span>{t.about.sectionTitle}</span>
     </div>
@@ -276,19 +286,25 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
       <!-- Narrative Bio -->
       <div class="lg:col-span-7">
-        <h2 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight mb-6">
-          {t.about.lead}
-        </h2>
+        <div data-reveal>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight mb-6">
+            {t.about.lead}
+          </h2>
 
-        <div class="space-y-4 text-base text-[var(--text-secondary)] leading-relaxed">
-          <p>{t.about.p1}</p>
-          <p>{t.about.p2}</p>
-          <p>{t.about.p3}</p>
+          <div class="space-y-4 text-base text-[var(--text-secondary)] leading-relaxed">
+            <p>{t.about.p1}</p>
+            <p>{t.about.p2}</p>
+            <p>{t.about.p3}</p>
+          </div>
         </div>
 
         <!-- Education & Running Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-          <div class="brutal-card p-5">
+          <div
+            data-reveal
+            style="--reveal-delay: 50ms;"
+            class="brutal-card brutal-card-hover p-5"
+          >
             <span class="inline-block px-2 py-0.5 bg-[var(--accent-blue)] text-white font-mono text-[10px] font-bold tracking-wider uppercase mb-3">
               {t.about.educationLabel}
             </span>
@@ -303,7 +319,11 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
             </span>
           </div>
 
-          <div class="brutal-card p-5 relative overflow-hidden">
+          <div
+            data-reveal
+            style="--reveal-delay: 110ms;"
+            class="brutal-card brutal-card-hover p-5 relative overflow-hidden"
+          >
             <span class="inline-block px-2 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-[10px] font-bold tracking-wider uppercase brutal-border mb-3">
               {t.about.hobbyLabel}
             </span>
@@ -319,7 +339,11 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
 
       <!-- Right Column: Terminal / JSON Profile Window (inspired by referen3) -->
       <div class="lg:col-span-5">
-        <div class="brutal-card brutal-shadow overflow-hidden h-full flex flex-col">
+        <div
+          data-reveal
+          style="--reveal-delay: 70ms;"
+          class="brutal-card brutal-shadow overflow-hidden h-full flex flex-col"
+        >
           <!-- OS Window Bar -->
           <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--accent-blue)] text-white brutal-border-b">
             <span class="font-mono text-xs font-bold tracking-wider">
@@ -361,8 +385,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
   <!-- ==================== 02 / SKILLS & STACK SECTION ==================== -->
   <section id="skills" class="py-14 sm:py-18 brutal-border-t">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-8">
-      <div class="lg:col-span-7">
-        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+      <div class="lg:col-span-7" data-reveal>
+        <div
+          class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2"
+        >
           <span>{t.skills.sectionNum}</span>
           <span>{t.skills.sectionTitle}</span>
         </div>
@@ -370,7 +396,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
           {t.skills.sectionTitle}
         </h2>
       </div>
-      <div class="lg:col-span-5">
+      <div class="lg:col-span-5" data-reveal style="--reveal-delay: 60ms;">
         <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
           {t.skills.subtitle}
         </p>
@@ -379,7 +405,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- SKILLS.PY Window (8 cols) -->
-      <div class="lg:col-span-8 brutal-card overflow-hidden">
+      <div
+        data-reveal
+        class="lg:col-span-8 brutal-card overflow-hidden"
+      >
         <div class="flex items-center justify-between px-4 py-2.5 bg-[var(--accent-blue)] text-white brutal-border-b">
           <span class="font-mono text-xs font-bold tracking-wider">
             {t.skills.windowTitle}
@@ -432,7 +461,11 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
       </div>
 
       <!-- GITHUB_LANGUAGES.JSON Live Stack Window (4 cols) -->
-      <div class="lg:col-span-4 brutal-card overflow-hidden flex flex-col">
+      <div
+        data-reveal
+        style="--reveal-delay: 65ms;"
+        class="lg:col-span-4 brutal-card overflow-hidden flex flex-col"
+      >
         <div class="flex items-center justify-between px-4 py-2.5 bg-[#CCFF00] text-[#111111] brutal-border-b">
           <span class="font-mono text-xs font-bold tracking-wider">
             {t.skills.githubLangTitle}
@@ -453,7 +486,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
             {
               repoLanguages.length > 0 ? (
                 <div class="space-y-4">
-                  {repoLanguages.slice(0, 6).map((item) => (
+                  {repoLanguages.slice(0, 6).map((item, barIdx) => (
                     <div>
                       <div class="flex items-center justify-between font-mono text-xs mb-1.5">
                         <span class="inline-flex items-center gap-2 font-bold">
@@ -469,8 +502,9 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
                       </div>
                       <div class="w-full h-2.5 bg-[var(--bg-muted)] brutal-border overflow-hidden">
                         <div
+                          data-bar-fill
                           class="h-full"
-                          style={`width: ${item.percentage}%; background-color: ${item.color};`}
+                          style={`width: ${item.percentage}%; background-color: ${item.color}; --bar-delay: ${140 + barIdx * 85}ms;`}
                         />
                       </div>
                     </div>
@@ -503,8 +537,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
   <!-- ==================== 03 / GITHUB PROJECTS SECTION ==================== -->
   <section id="projects" class="py-14 sm:py-18 brutal-border-t">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+      <div data-reveal>
+        <div
+          class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2"
+        >
           <span>{t.projects.sectionNum}</span>
           <span>{t.projects.sectionTitle}</span>
         </div>
@@ -517,6 +553,8 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
       </div>
 
       <a
+        data-reveal
+        style="--reveal-delay: 60ms;"
         href={`/${lang}/projects`}
         class="inline-flex items-center gap-2 px-5 py-3 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold tracking-wider uppercase brutal-btn self-start md:self-auto"
       >
@@ -526,7 +564,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
     </div>
 
     <!-- Connected GitHub Profile Banner (Uses GitHub Avatar!) -->
-    <div class="brutal-card brutal-shadow p-5 sm:p-6 mb-8 bg-tech-dots">
+    <div
+      data-reveal
+      class="brutal-card brutal-shadow p-5 sm:p-6 mb-8 bg-tech-dots"
+    >
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div class="flex items-center gap-4 sm:gap-5">
           <div class="relative shrink-0">
@@ -628,8 +669,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
   <!-- ==================== 04 / COLLABORATION PROJECTS SECTION ==================== -->
   <section id="collaborations" class="py-14 sm:py-18 brutal-border-t">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <div class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2">
+      <div data-reveal>
+        <div
+          class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2"
+        >
           <span>{t.projects.collabSectionNum}</span>
           <span>{t.projects.collabSectionTitle}</span>
         </div>
@@ -641,7 +684,11 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
         </p>
       </div>
 
-      <span class="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-wider uppercase brutal-border self-start md:self-auto">
+      <span
+        data-reveal
+        style="--reveal-delay: 60ms;"
+        class="inline-flex items-center gap-2 px-3.5 py-2 bg-[var(--accent-blue)] text-white font-mono text-xs font-bold tracking-wider uppercase brutal-border self-start md:self-auto"
+      >
         <span class="w-2 h-2 bg-[#CCFF00] inline-block"></span>
         <span>{collabRepos.length} {t.projects.reposWord}</span>
       </span>
