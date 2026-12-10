@@ -1,0 +1,732 @@
+---
+import { getTranslations, type Lang } from '../i18n/translations';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getTranslations(lang);
+const exp = t.experience;
+const items = exp.items;
+const totalCards = items.length;
+const certItem = items.find((item) => item.image);
+
+const headerThemeClass: Record<string, string> = {
+  cobalt: 'bg-[var(--accent-blue)] text-white',
+  lime: 'bg-[#CCFF00] text-[#111111]',
+  carbon: 'bg-[#111116] text-[#CCFF00]',
+};
+---
+
+<section id="experience" class="py-12 sm:py-16 brutal-border-t">
+  <!-- Section Header -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end mb-8">
+    <div class="lg:col-span-7" data-reveal>
+      <div
+        class="flex items-center gap-2 font-mono text-xs font-bold tracking-widest uppercase text-[var(--accent-text)] mb-2"
+      >
+        <span>{exp.sectionNum}</span>
+        <span>{exp.sectionTitle}</span>
+      </div>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight uppercase">
+        {exp.sectionTitle}
+      </h2>
+    </div>
+    <div class="lg:col-span-5" data-reveal style="--reveal-delay: 60ms;">
+      <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+        {exp.subtitle}
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Deck Showcase -->
+  <div
+    data-exp-stack-root
+    data-total-cards={totalCards}
+    class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
+  >
+    <!-- Left Column: Deck Telemetry & Index Selector (4 cols) -->
+    <div class="lg:col-span-4 order-2 lg:order-1" data-reveal style="--reveal-delay: 50ms;">
+      <div class="brutal-card brutal-shadow overflow-hidden">
+        <!-- Window Title Bar -->
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[#111116] text-[#F5F4F0] brutal-border-b">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 bg-[#CCFF00] inline-block"></span>
+            <span class="font-mono text-xs font-bold tracking-wider">
+              {exp.indexWindowTitle}
+            </span>
+          </div>
+          <span
+            data-stack-counter
+            class="px-2 py-0.5 bg-[#CCFF00] text-[#111111] font-mono text-[11px] font-bold"
+          >
+            01 / {String(totalCards).padStart(2, '0')}
+          </span>
+        </div>
+
+        <!-- Active Card Progress Strip -->
+        <div class="px-4 py-3 bg-[var(--bg-page)] brutal-border-b flex items-center justify-between gap-3">
+          <span class="font-mono text-[10px] font-bold tracking-widest uppercase text-[var(--text-secondary)]">
+            {exp.cardCountPrefix}
+          </span>
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            {
+              items.map((item, idx) => (
+                <span
+                  data-stack-pip={idx}
+                  class:list={[
+                    'h-2 brutal-border transition-all duration-300',
+                    idx === 0
+                      ? 'w-8 bg-[var(--accent-blue)]'
+                      : 'w-3 bg-[var(--bg-surface)]',
+                  ]}
+                />
+              ))
+            }
+          </div>
+        </div>
+
+        <!-- Clickable Deck Index List -->
+        <div class="divide-y-[1.5px] divide-[var(--border-strong)]" role="tablist" aria-label={exp.sectionTitle}>
+          {
+            items.map((item, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-stack-jump={idx}
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                class:list={[
+                  'w-full text-left p-4 transition-colors cursor-pointer group flex items-start gap-3',
+                  idx === 0
+                    ? 'bg-[var(--accent-blue)] text-white'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)]',
+                ]}
+              >
+                <span
+                  data-jump-badge
+                  class:list={[
+                    'inline-flex items-center justify-center px-2 py-0.5 font-mono text-[11px] font-bold brutal-border shrink-0 mt-0.5',
+                    idx === 0
+                      ? 'bg-[#CCFF00] text-[#111111]'
+                      : 'bg-[var(--bg-page)] text-[var(--text-primary)]',
+                  ]}
+                >
+                  {item.code}
+                </span>
+
+                <div class="min-w-0 flex-1">
+                  <p
+                    data-jump-meta
+                    class:list={[
+                      'font-mono text-[10px] font-bold uppercase tracking-wider truncate mb-0.5',
+                      idx === 0 ? 'text-white/80' : 'text-[var(--text-secondary)]',
+                    ]}
+                  >
+                    {item.organization}
+                  </p>
+                  <p class="font-display font-bold text-sm leading-snug line-clamp-2">
+                    {item.title}
+                  </p>
+                </div>
+
+                <span
+                  data-jump-arrow
+                  aria-hidden="true"
+                  class:list={[
+                    'font-mono text-xs font-bold shrink-0 mt-1 transition-transform',
+                    idx === 0
+                      ? 'text-[#CCFF00] translate-x-0.5'
+                      : 'text-[var(--text-secondary)] opacity-60 group-hover:translate-x-0.5',
+                  ]}
+                >
+                  →
+                </span>
+              </button>
+            ))
+          }
+        </div>
+
+        <!-- Prev / Next Controls + Loop Indicator -->
+        <div class="p-4 bg-[var(--bg-page)] brutal-border-t space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-stack-prev
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[var(--bg-surface)] text-[var(--text-primary)] font-mono text-xs font-bold uppercase tracking-wider brutal-btn cursor-pointer"
+            >
+              <span aria-hidden="true">←</span>
+              <span>{exp.prevBtn}</span>
+            </button>
+            <button
+              type="button"
+              data-stack-next
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold uppercase tracking-wider brutal-btn cursor-pointer"
+            >
+              <span>{exp.nextBtn}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <p class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between gap-2">
+            <span>↻ {exp.deckHint}</span>
+            <span class="opacity-75">01 → {String(totalCards).padStart(2, '0')} → 01</span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive Layered Card Stack (8 cols) -->
+    <div class="lg:col-span-8 order-1 lg:order-2" data-reveal style="--reveal-delay: 90ms;">
+      <div
+        data-exp-stack-stage
+        class="exp-stack-stage"
+        role="region"
+        aria-roledescription="card stack"
+        aria-label={exp.sectionTitle}
+      >
+        {
+          items.map((item, idx) => {
+            const isLast = idx === totalCards - 1;
+            const depthAttr = idx < 3 ? String(idx) : 'hidden';
+
+            return (
+              <article
+                data-stack-card
+                data-card-index={idx}
+                data-stack-depth={depthAttr}
+                tabindex={idx === 0 ? 0 : -1}
+                aria-hidden={idx === 0 ? 'false' : 'true'}
+                class="exp-stack-card bg-[var(--bg-surface)] text-[var(--text-primary)] brutal-border flex flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] focus-visible:ring-offset-2"
+              >
+                <!-- Card OS Window Bar -->
+                <div
+                  class:list={[
+                    'flex items-center justify-between gap-2 px-4 py-2.5 brutal-border-b shrink-0',
+                    headerThemeClass[item.theme] || headerThemeClass.cobalt,
+                  ]}
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-mono text-xs font-bold tracking-wider truncate">
+                      {item.windowTitle}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2 font-mono text-xs font-bold shrink-0">
+                    <span class="opacity-85">
+                      {item.code}/{String(totalCards).padStart(2, '0')}
+                    </span>
+                    <span class="hidden sm:inline opacity-60">_ □ ×</span>
+                  </div>
+                </div>
+
+                <!-- Card Body -->
+                <div class="exp-card-body p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div class="space-y-3.5">
+                    <!-- Top Visual Showcase Area (Uniform Compact Ratio Across All Cards) -->
+                    {item.image ? (
+                      <div class="relative h-[200px] sm:h-[255px] lg:h-[275px] w-full brutal-border bg-[#F7F6F2] dark:bg-[#111116] bg-tech-dots p-2 sm:p-3 overflow-hidden flex items-center justify-center">
+                        <img
+                          src={item.image}
+                          alt={item.imageAlt}
+                          loading="lazy"
+                          decoding="async"
+                          class="max-w-full max-h-full w-auto h-full object-contain brutal-border bg-white shadow-sm"
+                        />
+                      </div>
+                    ) : item.kind === 'committee' ? (
+                      <!-- PRS Staff Medical Swiss Editorial Visual Banner -->
+                      <div class="relative h-[200px] sm:h-[255px] lg:h-[275px] w-full brutal-border bg-[var(--bg-page)] bg-tech-dots overflow-hidden flex">
+                        <!-- Left Vertical Electric Cobalt Rail -->
+                        <div class="w-16 sm:w-24 bg-[var(--accent-blue)] text-white brutal-border-r flex flex-col items-center justify-between py-4 shrink-0">
+                          <span class="font-mono text-[10px] font-bold tracking-widest uppercase text-white/80">
+                            {item.code}
+                          </span>
+                          <!-- Geometric Swiss Medical Cross Emblem -->
+                          <div
+                            class="w-10 h-10 sm:w-12 sm:h-12 bg-[#CCFF00] text-[#111111] border-[1.5px] border-[#111111] flex items-center justify-center"
+                            aria-hidden="true"
+                          >
+                            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z" />
+                            </svg>
+                          </div>
+                          <span class="font-mono text-[9px] font-bold tracking-widest uppercase text-[#CCFF00]">
+                            MED
+                          </span>
+                        </div>
+
+                        <!-- Right Poster Canvas -->
+                        <div class="relative flex-1 p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
+                          <div
+                            class="absolute -bottom-3 right-3 font-display font-bold text-6xl sm:text-8xl leading-none tracking-tighter text-[var(--text-primary)]/[0.06] select-none pointer-events-none"
+                            aria-hidden="true"
+                          >
+                            {item.visualCode}
+                          </div>
+
+                          <div class="flex flex-wrap items-center justify-between gap-2 relative z-10">
+                            <span class="px-2 py-0.5 bg-[var(--bg-surface)] font-mono text-[10px] font-bold uppercase tracking-widest brutal-border">
+                              ITS SURABAYA
+                            </span>
+                            <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-text)]">
+                              ● FIRST AID & SAFETY
+                            </span>
+                          </div>
+
+                          <div class="relative z-10 my-auto py-2">
+                            <p class="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mb-1">
+                              {item.visualSub}
+                            </p>
+                            <p class="font-display font-bold text-xl sm:text-3xl leading-[1.06] tracking-tight uppercase">
+                              PEKAN RAYA<br />STATISTIKA
+                            </p>
+                          </div>
+
+                          <div class="relative z-10 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#CCFF00] text-[#111111] font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider brutal-border">
+                              <span aria-hidden="true">+</span>
+                              <span>{item.role}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <!-- Staff Magang HIMA Minat & Bakat Swiss Editorial Visual Banner -->
+                      <div class="relative h-[200px] sm:h-[255px] lg:h-[275px] w-full brutal-border bg-[#111116] text-[#F5F4F0] overflow-hidden flex">
+                        <!-- Left Vertical Acid Lime Rail -->
+                        <div class="w-16 sm:w-24 bg-[#CCFF00] text-[#111111] border-r-[1.5px] border-[#111111] flex flex-col items-center justify-between py-4 shrink-0 relative overflow-hidden">
+                          <span class="font-mono text-[10px] font-bold tracking-widest uppercase">
+                            {item.code}
+                          </span>
+                          <!-- Geometric Talent Spark Emblem -->
+                          <div
+                            class="w-10 h-10 sm:w-12 sm:h-12 bg-[#111116] text-[#CCFF00] border-[1.5px] border-[#111111] flex items-center justify-center"
+                            aria-hidden="true"
+                          >
+                            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M12 2l2.6 6.8L22 11.4l-5.6 4.4L18.2 22 12 18.2 5.8 22l1.8-6.2L2 11.4l7.4-2.6L12 2z" />
+                            </svg>
+                          </div>
+                          <span class="font-mono text-[9px] font-bold tracking-widest uppercase">
+                            HIMA
+                          </span>
+                        </div>
+
+                        <!-- Right Dark Poster Canvas -->
+                        <div class="relative flex-1 p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
+                          <div
+                            class="absolute inset-0 opacity-15 pointer-events-none"
+                            style="background-image: radial-gradient(#ccff00 1px, transparent 1px); background-size: 16px 16px;"
+                            aria-hidden="true"
+                          />
+                          <div
+                            class="absolute -bottom-3 right-3 font-display font-bold text-6xl sm:text-8xl leading-none tracking-tighter text-white/[0.06] select-none pointer-events-none"
+                            aria-hidden="true"
+                          >
+                            {item.visualCode}
+                          </div>
+
+                          <div class="flex flex-wrap items-center justify-between gap-2 relative z-10">
+                            <span class="px-2 py-0.5 bg-white/10 text-[#CCFF00] font-mono text-[10px] font-bold uppercase tracking-widest border border-[#CCFF00]/60">
+                              HIMPUNAN MAHASISWA
+                            </span>
+                            <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-white/70">
+                              ● INTERNSHIP
+                            </span>
+                          </div>
+
+                          <div class="relative z-10 my-auto py-2">
+                            <p class="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#CCFF00] mb-1">
+                              {item.visualSub}
+                            </p>
+                            <p class="font-display font-bold text-xl sm:text-3xl leading-[1.06] tracking-tight uppercase text-white">
+                              DEPARTEMEN<br />MINAT &amp; BAKAT
+                            </p>
+                          </div>
+
+                          <div class="relative z-10 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent-blue)] text-white font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider border border-white/40">
+                              <span class="w-1.5 h-1.5 bg-[#CCFF00] inline-block"></span>
+                              <span>{item.role}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <!-- Metadata Strip + Optional Certificate Inspect Button -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class:list={[
+                            'px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider brutal-border',
+                            item.theme === 'cobalt' && 'bg-[var(--accent-blue)] text-white',
+                            item.theme === 'lime' && 'bg-[#CCFF00] text-[#111111]',
+                            item.theme === 'carbon' && 'bg-[#111116] text-[#CCFF00]',
+                          ]}
+                        >
+                          {item.category}
+                        </span>
+
+                        <span class="px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                          {item.period}
+                        </span>
+
+                        {item.credentialId && (
+                          <span class="px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider bg-[var(--bg-page)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                            ID {item.credentialId}
+                          </span>
+                        )}
+                      </div>
+
+                      {item.image && (
+                        <button
+                          type="button"
+                          data-stack-no-advance
+                          data-open-cert-modal
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#111111] text-[#CCFF00] hover:bg-[#CCFF00] hover:text-[#111111] font-mono text-[10px] font-bold uppercase tracking-wider border border-[var(--border-strong)] transition-colors cursor-pointer shrink-0"
+                        >
+                          <svg
+                            class="w-3 h-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.4"
+                            aria-hidden="true"
+                          >
+                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                          </svg>
+                          <span>{exp.zoomCertLabel}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <!-- Title & Summary -->
+                    <div>
+                      <h3 class="font-display font-bold text-xl sm:text-2xl leading-tight tracking-tight mb-1">
+                        {item.title}
+                      </h3>
+                      <p class="font-mono text-xs text-[var(--accent-text)] font-bold mb-2.5">
+                        {item.organization} · {item.role}
+                      </p>
+                      <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {item.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Tags + Click-to-Advance Footer -->
+                  <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap gap-1.5">
+                      {item.tags.map((tag) => (
+                        <span class="px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider bg-[var(--bg-muted)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <span class="exp-card-interactive-hint inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)] shrink-0">
+                      <span>{isLast ? exp.clickLoopLabel : exp.clickNextLabel}</span>
+                      <span aria-hidden="true">{isLast ? '↺' : '→'}</span>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Native Top-Layer Certificate Zoom Modal -->
+  {
+    certItem && (
+      <dialog
+        data-cert-modal
+        aria-label={certItem.title}
+        class="cert-lightbox-dialog"
+      >
+        <div class="brutal-card brutal-shadow overflow-hidden bg-[var(--bg-surface)] text-[var(--text-primary)]">
+          <div class="flex items-center justify-between gap-3 px-4 py-3 bg-[var(--accent-blue)] text-white brutal-border-b">
+            <div class="min-w-0">
+              <p class="font-mono text-xs font-bold tracking-wider truncate">
+                {certItem.windowTitle} · {certItem.credentialId}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-close-cert-modal
+              class="inline-flex items-center gap-1.5 px-3 py-1 bg-[#CCFF00] text-[#111111] font-mono text-xs font-bold uppercase tracking-wider brutal-border cursor-pointer hover:bg-white transition-colors shrink-0"
+            >
+              <span>×</span>
+              <span>{exp.closeModalLabel}</span>
+            </button>
+          </div>
+
+          <div class="p-3 sm:p-5 bg-[#F7F6F2] dark:bg-[#111116]">
+            <img
+              src={certItem.image}
+              alt={certItem.imageAlt}
+              class="w-full h-auto max-h-[75vh] object-contain brutal-border bg-white mx-auto"
+            />
+          </div>
+
+          <div class="px-4 py-3 bg-[var(--bg-page)] brutal-border-t flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
+            <span class="font-bold text-[var(--text-primary)]">{certItem.title}</span>
+            <span>
+              {certItem.organization} · {certItem.period}
+            </span>
+          </div>
+        </div>
+      </dialog>
+    )
+  }
+</section>
+
+<script>
+  const initExperienceStacks = () => {
+    const roots = document.querySelectorAll<HTMLElement>('[data-exp-stack-root]');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    roots.forEach((root) => {
+      if (root.dataset.stackInitialized === 'true') return;
+      root.dataset.stackInitialized = 'true';
+
+      const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-stack-card]'));
+      const jumpButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-stack-jump]'));
+      const pips = Array.from(root.querySelectorAll<HTMLElement>('[data-stack-pip]'));
+      const counterEl = root.querySelector<HTMLElement>('[data-stack-counter]');
+      const prevBtn = root.querySelector<HTMLButtonElement>('[data-stack-prev]');
+      const nextBtn = root.querySelector<HTMLButtonElement>('[data-stack-next]');
+
+      const total = cards.length;
+      if (total === 0) return;
+
+      let activeIndex = 0;
+      let isAnimating = false;
+      let suppressClickUntil = 0;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchTracking = false;
+
+      const applyVisualState = (skipCardIndex?: number) => {
+        cards.forEach((card, idx) => {
+          const isFront = idx === activeIndex;
+          card.tabIndex = isFront ? 0 : -1;
+          card.setAttribute('aria-hidden', isFront ? 'false' : 'true');
+
+          if (idx === skipCardIndex) return;
+
+          const depth = (idx - activeIndex + total) % total;
+          card.removeAttribute('data-stack-state');
+          card.setAttribute('data-stack-depth', depth < 3 ? String(depth) : 'hidden');
+        });
+
+        if (counterEl) {
+          const cur = String(activeIndex + 1).padStart(2, '0');
+          const tot = String(total).padStart(2, '0');
+          counterEl.textContent = `${cur} / ${tot}`;
+        }
+
+        pips.forEach((pip, idx) => {
+          const isActive = idx === activeIndex;
+          pip.classList.toggle('w-8', isActive);
+          pip.classList.toggle('bg-[var(--accent-blue)]', isActive);
+          pip.classList.toggle('w-3', !isActive);
+          pip.classList.toggle('bg-[var(--bg-surface)]', !isActive);
+        });
+
+        jumpButtons.forEach((btn, idx) => {
+          const isActive = idx === activeIndex;
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+
+          btn.classList.toggle('bg-[var(--accent-blue)]', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('bg-[var(--bg-surface)]', !isActive);
+          btn.classList.toggle('text-[var(--text-primary)]', !isActive);
+          btn.classList.toggle('hover:bg-[var(--bg-muted)]', !isActive);
+
+          const badge = btn.querySelector<HTMLElement>('[data-jump-badge]');
+          if (badge) {
+            badge.classList.toggle('bg-[#CCFF00]', isActive);
+            badge.classList.toggle('text-[#111111]', isActive);
+            badge.classList.toggle('bg-[var(--bg-page)]', !isActive);
+            badge.classList.toggle('text-[var(--text-primary)]', !isActive);
+          }
+
+          const meta = btn.querySelector<HTMLElement>('[data-jump-meta]');
+          if (meta) {
+            meta.classList.toggle('text-white/80', isActive);
+            meta.classList.toggle('text-[var(--text-secondary)]', !isActive);
+          }
+
+          const arrow = btn.querySelector<HTMLElement>('[data-jump-arrow]');
+          if (arrow) {
+            arrow.classList.toggle('text-[#CCFF00]', isActive);
+            arrow.classList.toggle('translate-x-0.5', isActive);
+            arrow.classList.toggle('text-[var(--text-secondary)]', !isActive);
+            arrow.classList.toggle('opacity-60', !isActive);
+          }
+        });
+      };
+
+      const goNext = () => {
+        if (isAnimating || total <= 1) return;
+        const outgoingIndex = activeIndex;
+        const outgoingCard = cards[outgoingIndex];
+        activeIndex = (activeIndex + 1) % total;
+
+        if (prefersReducedMotion) {
+          applyVisualState();
+          return;
+        }
+
+        isAnimating = true;
+        outgoingCard.setAttribute('data-stack-state', 'exiting-next');
+        applyVisualState(outgoingIndex);
+
+        window.setTimeout(() => {
+          outgoingCard.removeAttribute('data-stack-state');
+          const backDepth = (outgoingIndex - activeIndex + total) % total;
+          outgoingCard.setAttribute('data-stack-depth', backDepth < 3 ? String(backDepth) : 'hidden');
+          isAnimating = false;
+        }, 215);
+      };
+
+      const goPrev = () => {
+        if (isAnimating || total <= 1) return;
+        const incomingIndex = (activeIndex - 1 + total) % total;
+        const incomingCard = cards[incomingIndex];
+        activeIndex = incomingIndex;
+
+        if (prefersReducedMotion) {
+          applyVisualState();
+          return;
+        }
+
+        isAnimating = true;
+        incomingCard.setAttribute('data-stack-state', 'entering-prev');
+        void incomingCard.offsetWidth;
+        applyVisualState();
+
+        window.setTimeout(() => {
+          isAnimating = false;
+        }, 240);
+      };
+
+      const jumpTo = (targetIndex: number) => {
+        if (isAnimating || targetIndex === activeIndex || targetIndex < 0 || targetIndex >= total) {
+          return;
+        }
+        const nextIdx = (activeIndex + 1) % total;
+        const prevIdx = (activeIndex - 1 + total) % total;
+        if (targetIndex === nextIdx) {
+          goNext();
+          return;
+        }
+        if (targetIndex === prevIdx) {
+          goPrev();
+          return;
+        }
+        activeIndex = targetIndex;
+        applyVisualState();
+      };
+
+      // Clicking any card in the stack advances to the next card (looping back to #1 at the end)
+      cards.forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (performance.now() < suppressClickUntil) return;
+          const target = e.target instanceof Element ? e.target : null;
+          if (target?.closest('[data-stack-no-advance]')) return;
+          goNext();
+        });
+
+        card.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchTracking = true;
+          },
+          { passive: true }
+        );
+
+        card.addEventListener(
+          'touchend',
+          (e) => {
+            if (!touchTracking || e.changedTouches.length !== 1) return;
+            touchTracking = false;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              suppressClickUntil = performance.now() + 350;
+              if (dx < 0) {
+                goNext();
+              } else {
+                goPrev();
+              }
+            }
+          },
+          { passive: true }
+        );
+
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            const target = e.target instanceof Element ? e.target : null;
+            if (target?.closest('[data-stack-no-advance]')) return;
+            e.preventDefault();
+            goNext();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goNext();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goPrev();
+          }
+        });
+      });
+
+      prevBtn?.addEventListener('click', goPrev);
+      nextBtn?.addEventListener('click', goNext);
+
+      jumpButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', () => jumpTo(idx));
+      });
+
+      // Certificate lightbox modal wiring
+      const section = root.closest('section');
+      const modal = section?.querySelector<HTMLDialogElement>('[data-cert-modal]');
+      const openBtns = section?.querySelectorAll<HTMLButtonElement>('[data-open-cert-modal]');
+      const closeBtn = modal?.querySelector<HTMLButtonElement>('[data-close-cert-modal]');
+
+      if (modal) {
+        openBtns?.forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!modal.open) {
+              modal.showModal();
+            }
+          });
+        });
+
+        closeBtn?.addEventListener('click', () => {
+          modal.close();
+        });
+
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.close();
+          }
+        });
+      }
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initExperienceStacks, { once: true });
+  } else {
+    initExperienceStacks();
+  }
+</script>

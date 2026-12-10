@@ -448,3 +448,146 @@ html.motion-ready [data-reveal].is-revealed [data-bar-fill] {
   border-top: 1.5px solid var(--border-strong);
   margin: 2rem 0;
 }
+
+/* Interactive Experience Card Stack */
+.exp-stack-stage {
+  display: grid;
+  position: relative;
+  padding-right: 1.25rem;
+  padding-bottom: 1.5rem;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 640px) {
+  .exp-stack-stage {
+    padding-right: 2.5rem;
+    padding-bottom: 2.25rem;
+  }
+}
+
+.exp-stack-card {
+  grid-area: 1 / 1;
+  position: relative;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease,
+    box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.exp-stack-card[data-stack-depth="0"] {
+  z-index: 30;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  opacity: 1;
+  box-shadow: var(--shadow-hard);
+  cursor: pointer;
+}
+
+.exp-stack-card[data-stack-depth="0"]:hover {
+  transform: translate3d(-3px, -4px, 0) rotate(-0.3deg) scale(1);
+}
+
+.exp-stack-card[data-stack-depth="0"]:active {
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(0.995);
+}
+
+.exp-stack-card[data-stack-depth="1"] {
+  z-index: 20;
+  transform: translate3d(10px, 12px, 0) rotate(1.1deg) scale(0.975);
+  opacity: 0.96;
+  box-shadow: var(--shadow-hard-sm);
+  cursor: pointer;
+}
+
+.exp-stack-card[data-stack-depth="2"] {
+  z-index: 10;
+  transform: translate3d(18px, 22px, 0) rotate(2.1deg) scale(0.95);
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+.exp-stack-card[data-stack-depth="hidden"] {
+  z-index: 5;
+  transform: translate3d(24px, 28px, 0) rotate(2.8deg) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .exp-stack-card[data-stack-depth="1"] {
+    transform: translate3d(20px, 18px, 0) rotate(1.5deg) scale(0.975);
+  }
+
+  .exp-stack-card[data-stack-depth="2"] {
+    transform: translate3d(38px, 34px, 0) rotate(2.9deg) scale(0.95);
+  }
+
+  .exp-stack-card[data-stack-depth="hidden"] {
+    transform: translate3d(48px, 42px, 0) rotate(3.6deg) scale(0.92);
+  }
+}
+
+.exp-stack-card[data-stack-state="exiting-next"] {
+  z-index: 40;
+  transform: translate3d(-28px, -12px, 0) rotate(-3deg) scale(0.96);
+  opacity: 0.2;
+  transition:
+    transform 210ms cubic-bezier(0.32, 0, 0.2, 1),
+    opacity 200ms ease;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .exp-stack-card[data-stack-state="exiting-next"] {
+    transform: translate3d(-56px, -18px, 0) rotate(-4.2deg) scale(0.96);
+  }
+}
+
+.exp-stack-card[data-stack-state="entering-prev"] {
+  z-index: 40;
+  transform: translate3d(-44px, -14px, 0) rotate(-3.5deg) scale(0.97);
+  opacity: 0.35;
+  transition: none;
+  pointer-events: none;
+}
+
+.exp-stack-card .exp-card-body {
+  transition: opacity 260ms ease;
+}
+
+.exp-stack-card:not([data-stack-depth="0"]) .exp-card-body {
+  opacity: 0.42;
+}
+
+.exp-stack-card:not([data-stack-depth="0"]) .exp-card-interactive-hint {
+  opacity: 0;
+}
+
+/* Native Certificate Lightbox Dialog */
+.cert-lightbox-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(92vw, 960px);
+  width: 100%;
+  overflow: visible;
+}
+
+.cert-lightbox-dialog::backdrop {
+  background: rgba(13, 13, 16, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-stack-card,
+  .exp-stack-card[data-stack-state="exiting-next"],
+  .exp-stack-card .exp-card-body {
+    transition: none;
+  }
+  .exp-stack-card[data-stack-depth="0"]:hover {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}

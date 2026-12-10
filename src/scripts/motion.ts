@@ -1,4 +1,4 @@
-type NavKey = 'home' | 'about' | 'skills' | 'projects' | 'contact';
+type NavKey = 'home' | 'about' | 'skills' | 'experience' | 'projects' | 'contact';
 
 interface ParallaxItem {
   el: HTMLElement;
@@ -16,6 +16,7 @@ interface AnchorTween {
 const SECTION_MAP: ReadonlyArray<{ id: string; key: NavKey }> = [
   { id: 'about', key: 'about' },
   { id: 'skills', key: 'skills' },
+  { id: 'experience', key: 'experience' },
   { id: 'projects', key: 'projects' },
   { id: 'collaborations', key: 'projects' },
   { id: 'contact', key: 'contact' },
@@ -25,6 +26,7 @@ const HASH_TO_NAV: Record<string, NavKey> = {
   '#top': 'home',
   '#about': 'about',
   '#skills': 'skills',
+  '#experience': 'experience',
   '#projects': 'projects',
   '#collaborations': 'projects',
   '#contact': 'contact',
@@ -412,6 +414,7 @@ export function initPortfolioMotion(): void {
       'wheel',
       (e: WheelEvent) => {
         if (e.ctrlKey || e.metaKey) return;
+        if (document.querySelector('dialog[open]')) return;
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         if (canInnerElementScroll(e.target, e.deltaY)) return;
 

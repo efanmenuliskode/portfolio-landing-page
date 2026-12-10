@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import ExperienceSection from '../../components/ExperienceSection.astro';
 import ContactSection from '../../components/ContactSection.astro';
 import {
   getTranslations,
@@ -534,7 +535,10 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
     </div>
   </section>
 
-  <!-- ==================== 03 / GITHUB PROJECTS SECTION ==================== -->
+  <!-- ==================== 03 / EXPERIENCE & CERTIFICATES SECTION ==================== -->
+  <ExperienceSection lang={lang} />
+
+  <!-- ==================== 04 / GITHUB PROJECTS SECTION ==================== -->
   <section id="projects" class="py-14 sm:py-18 brutal-border-t">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
       <div data-reveal>
@@ -666,7 +670,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
     }
   </section>
 
-  <!-- ==================== 04 / COLLABORATION PROJECTS SECTION ==================== -->
+  <!-- ==================== 05 / COLLABORATION PROJECTS SECTION ==================== -->
   <section id="collaborations" class="py-14 sm:py-18 brutal-border-t">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
       <div data-reveal>
@@ -711,6 +715,6 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
     }
   </section>
 
-  <!-- ==================== 05 / CONTACT SECTION ==================== -->
+  <!-- ==================== 06 / CONTACT SECTION ==================== -->
   <ContactSection lang={lang} />
 </Layout>
