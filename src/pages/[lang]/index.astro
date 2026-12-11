@@ -87,7 +87,7 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
           </p>
 
           <!-- Primary CTA Buttons -->
-          <div class="flex flex-wrap items-center gap-3 mb-8 hero-enter" style="--hero-delay: 250ms;">
+          <div class="flex flex-wrap items-center gap-3 mb-14 sm:mb-16 lg:mb-14 hero-enter" style="--hero-delay: 250ms;">
             <a
               href={`/${lang}/projects`}
               class="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[var(--accent-blue)] text-white font-mono text-xs sm:text-sm font-bold tracking-wider uppercase brutal-btn"
@@ -105,8 +105,21 @@ const totalAllProjectsCount = repos.length + collabRepos.length;
           </div>
         </div>
 
-        <!-- Direct Quick Social Icon Strip (inspired by referen3) -->
-        <div class="pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 hero-enter" style="--hero-delay: 320ms;">
+        <!-- Direct Quick Social Icon Strip + Walking Corgi Track -->
+        <div class="relative pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 hero-enter" style="--hero-delay: 320ms;">
+          <!-- Petite transparent corgi walking along the top divider line -->
+          <div class="corgi-track" aria-hidden="true">
+            <div class="corgi-walker">
+              <img
+                src="/images/corgi-walk.webp"
+                alt=""
+                width="110"
+                height="96"
+                decoding="async"
+                class="corgi-sprite"
+              />
+            </div>
+          </div>
           <div class="flex items-center gap-2.5">
             <a
               href={SITE_CONFIG.githubUrl}

@@ -591,3 +591,78 @@ html.motion-ready [data-reveal].is-revealed [data-bar-fill] {
     transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
   }
 }
+
+/* Hero Border-Line Walking Corgi Companion */
+.corgi-track {
+  --corgi-duration: 12s;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 40px;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+}
+
+.corgi-walker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 38px;
+  will-change: transform;
+  animation: corgi-patrol var(--corgi-duration) linear infinite;
+}
+
+.corgi-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center bottom;
+  will-change: transform;
+  animation: corgi-face-dir var(--corgi-duration) steps(1, end) infinite;
+}
+
+@media (min-width: 640px) {
+  .corgi-track {
+    --corgi-duration: 18s;
+    height: 46px;
+  }
+  .corgi-walker {
+    width: 50px;
+    height: 44px;
+  }
+}
+
+@keyframes corgi-patrol {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(calc(100cqi - 100%), 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes corgi-face-dir {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corgi-walker,
+  .corgi-sprite {
+    animation: none;
+  }
+}
